@@ -11,7 +11,7 @@ namespace LagU.Controllers
             return View();
         }
 
-        public IActionResult Privacy()
+        public IActionResult OpenToday()
         {
             return View();
         }
@@ -21,5 +21,8 @@ namespace LagU.Controllers
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
+       
+        }
+
     }
-}
+

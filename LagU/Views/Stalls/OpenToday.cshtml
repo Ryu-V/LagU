@@ -1,0 +1,1416 @@
+﻿@using LagU.Models
+@model IEnumerable<Stall>
+@{
+    Layout = null;
+    ViewData["Title"] = "Open today · LagU";
+
+    var today = DateTime.Now.ToString("dddd, MMMM d").ToUpper();
+    var categories = new[] { "All", "Food", "Drinks", "Crafts", "Thrift" };
+    var budgets = new[]
+    {
+        (Label: "Any budget", Min: 0, Max: 200),
+        (Label: "Under ₱50", Min: 0, Max: 50),
+        (Label: "₱50–100", Min: 50, Max: 100),
+        (Label: "₱100+", Min: 100, Max: 200)
+    };
+
+    // Replace SampleStalls() with the stalls your controller posts: return View(listOfStalls);
+    var stalls = (Model ?? SampleStalls()).OrderByDescending(s => s.PostedAt).ToList();
+    var openCount = stalls.Count(s => s.IsOpen);
+    var paymentOptions = stalls.SelectMany(s => s.Payments).Distinct().ToList();
+}
+
+@functions {
+    static string SafeColor(string? c) =>
+        c != null && System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$") ? c : "#c8643c";
+
+    static List<Stall> SampleStalls() => new()
+    {
+        new Stall
+        {
+            Id = 1, Category = "Food", Name = "Bowl & Bloom", Seller = new Seller { Id = 1, FullName = "Mika Santos" },
+            SpotName = "Spot B3", LocationNote = "near the Library", OpensAt = new TimeOnly(10, 30), ClosesAt = new TimeOnly(16, 30),
+            IsOpen = true, CoverImage = "/images/stalls/bowl-and-bloom.jpg", PostedAt = DateTime.Now.AddMinutes(-5),
+            LikesToday = 128, LikesYesterday = 104, CommentsToday = 16, UnansweredComments = 4,
+            Payments = new() { "Cash", "GCash", "Maya" },
+            Items = new()
+            {
+                new() { Id = 1, Name = "Korean Chicken Bowl", Price = 95, Status = ItemStatus.Available },
+                new() { Id = 2, Name = "Tofu Sesame Bowl", Price = 85, Status = ItemStatus.LowStock },
+                new() { Id = 3, Name = "Calamansi Iced Tea", Price = 35, Status = ItemStatus.Available },
+                new() { Id = 4, Name = "Brown Butter Cookie", Price = 45, Status = ItemStatus.SoldOut }
+            }
+        },
+        new Stall
+        {
+            Id = 2, Category = "Drinks", Name = "Sippy Club", Seller = new Seller { Id = 2, FullName = "Lia Mendoza" },
+            SpotName = "Spot A1", LocationNote = "Main Walk", OpensAt = new TimeOnly(13, 0), ClosesAt = new TimeOnly(17, 0),
+            IsOpen = false, AccentColor = "#2f6f5e", ShowOwner = false, PostedAt = DateTime.Now.AddMinutes(-20),
+            LikesToday = 86, LikesYesterday = 70, CommentsToday = 9,
+            Payments = new() { "Cash", "GCash" },
+            Items = new()
+            {
+                new() { Id = 5, Name = "Strawberry Matcha", Price = 80 },
+                new() { Id = 6, Name = "Sea Salt Latte", Price = 75 }
+            }
+        },
+        new Stall
+        {
+            Id = 3, Category = "Thrift", Name = "Second Story", Seller = new Seller { Id = 3, FullName = "Pao Lim" },
+            SpotName = "Spot C4", LocationNote = "Student Center", OpensAt = new TimeOnly(9, 0), ClosesAt = new TimeOnly(15, 0),
+            IsOpen = true, AccentColor = "#7a1f2e", MaxItemsShown = 1, ShowPayments = false, PostedAt = DateTime.Now.AddMinutes(-45),
+            LikesToday = 64, LikesYesterday = 51, CommentsToday = 7,
+            Payments = new() { "Cash", "Maya" },
+            Items = new()
+            {
+                new() { Id = 7, Name = "Vintage campus tee", Price = 120, Status = ItemStatus.LowStock },
+                new() { Id = 8, Name = "Canvas tote", Price = 90 }
+            }
+        },
+        new Stall
+        {
+            Id = 4, Category = "Crafts", Name = "Paper & Pine", Seller = new Seller { Id = 4, FullName = "Ria Cruz" },
+            SpotName = "Spot D2", LocationNote = "Art Building", OpensAt = new TimeOnly(11, 0), ClosesAt = new TimeOnly(16, 0),
+            IsOpen = true, AccentColor = "#b0762b", ShowLocation = false, MaxItemsShown = 0, PostedAt = DateTime.Now.AddHours(-2),
+            LikesToday = 31, LikesYesterday = 28, CommentsToday = 3,
+            Payments = new() { "GCash" },
+            Items = new() { new() { Id = 9, Name = "Handmade bookmarks", Price = 40 } }
+        }
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --maroon: #7a1f2e;
+            --maroon-dark: #6a1826;
+            --ink: #231a1c;
+            --muted: #6b6466;
+            --cream: #faf5ea;
+            --line: #e6e0d4;
+            --green: #1f7a3f;
+            --amber: #a8620a;
+            --footer: #1f2620;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "DM Sans", system-ui, sans-serif;
+            color: var(--ink);
+            background: var(--cream);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--maroon);
+            outline-offset: 2px;
+        }
+
+        /* ---------- Header / footer: copied from Index ---------- */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+        }
+
+        .lagu {
+            --maroon: #741B2C;
+            --gold: #D3A62C;
+            --cream: #FBF7ED;
+            --sand: #F4E7B8;
+            --line: #E8DFCF;
+            --ink: #261C1E;
+            --muted: #716568;
+            --green: #27864D;
+            --blush: #FFF0EB;
+            font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            color: var(--ink);
+            background: #fff;
+            line-height: 1.4;
+            -webkit-font-smoothing: antialiased;
+        }
+
+            .lagu *, .lagu *::before, .lagu *::after {
+                box-sizing: border-box;
+            }
+
+        :where(.lagu) a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        :where(.lagu) :is(h1, h2, h3, h4, p) {
+            margin: 0;
+        }
+
+        :where(.lagu) ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .lagu svg {
+            display: block;
+        }
+
+        .lagu .wrap {
+            width: 100%;
+            max-width: 1680px;
+            margin: 0 auto;
+            padding: 0 clamp(20px, 5.8vw, 120px);
+        }
+
+        .lagu-header {
+            height: 72px;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+        }
+
+            .lagu-header .inner {
+                height: 100%;
+                width: 100%;
+                max-width: 1920px;
+                margin: 0 auto;
+                padding: 0 clamp(20px, 3.5vw, 64px);
+                display: flex;
+                align-items: center;
+                gap: 30px;
+            }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--maroon);
+            font-weight: 700;
+            font-size: 26px;
+            letter-spacing: -.5px;
+        }
+
+        .brand-mark {
+            width: 27px;
+            height: 27px;
+            background: var(--maroon);
+            border-radius: 8px 8px 8px 2px;
+            color: var(--gold);
+            display: grid;
+            place-items: center;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        .nav {
+            display: flex;
+            gap: 30px;
+            font-weight: 500;
+            font-size: 16px;
+            color: #666;
+        }
+
+            .nav a:hover {
+                color: var(--maroon);
+            }
+
+            .nav a.active {
+                color: var(--maroon);
+            }
+
+        .header-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 21px;
+        }
+
+        .search {
+            width: 260px;
+            height: 42px;
+            border-radius: 12px;
+            background: #F5F4F0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+            color: #81847E;
+            margin: 0;
+        }
+
+            .search input {
+                border: 0;
+                background: transparent;
+                outline: 0;
+                width: 100%;
+                font: inherit;
+                font-size: 14px;
+                color: var(--ink);
+            }
+
+                .search input::placeholder {
+                    color: #9b9d98;
+                }
+
+        .login {
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--ink);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 48px;
+            padding: 0 21px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .15s;
+        }
+
+            .btn:hover {
+                transform: translateY(-1px);
+            }
+
+        .btn-primary {
+            background: var(--maroon);
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(116, 27, 44, .22);
+        }
+
+        .btn-sm {
+            height: 40px;
+            padding: 0 17px;
+        }
+
+        .lagu-footer {
+            background: #202820;
+            color: #AEB8AF;
+            padding: 63px 0 20px;
+        }
+
+        .foot-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 190px 192px;
+            gap: 42px;
+        }
+
+        .lagu-footer .brand {
+            color: #fff;
+        }
+
+        .lagu-footer .about {
+            max-width: 400px;
+            margin-top: 24px;
+            font-size: 14px;
+            line-height: 21px;
+        }
+
+        .lagu-footer h4 {
+            margin: 0 0 18px;
+            color: #fff;
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .lagu-footer li {
+            margin-bottom: 11px;
+            font-size: 13px;
+        }
+
+            .lagu-footer li a:hover {
+                color: #fff;
+            }
+
+        .foot-bottom {
+            margin-top: 36px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, .094);
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 11.5px;
+            color: #7F8B81;
+        }
+
+        /* ---------- Open today page ---------- */
+        .page-bg {
+            background: #FBF7ED;
+        }
+
+        /* Page */
+        .page {
+            max-width: 1760px;
+            margin: 0 auto;
+            padding: 56px 60px 90px;
+        }
+
+        .date-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .date {
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: .16em;
+            color: var(--maroon);
+        }
+
+        .live {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f3e6b9;
+            color: var(--maroon);
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: .16em;
+            padding: 9px 16px;
+            border-radius: 999px;
+        }
+
+            .live::before {
+                content: "";
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: var(--maroon);
+            }
+
+        h1 {
+            font-size: 64px;
+            font-weight: 500;
+            letter-spacing: -.02em;
+            margin: 14px 0 8px;
+            line-height: 1.1;
+        }
+
+            h1 span {
+                color: var(--maroon);
+            }
+
+        .lede {
+            font-size: 24px;
+            color: var(--muted);
+            margin: 0 0 40px;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 34px;
+            border-bottom: 1px solid var(--line);
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 17px 24px;
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--ink);
+        }
+
+            .chip.active {
+                background: var(--ink);
+                border-color: var(--ink);
+                color: #fff;
+                font-weight: 600;
+            }
+
+            .chip.budget-active {
+                background: #fdecec;
+                border-color: #f2b9b9;
+                color: var(--maroon);
+                font-weight: 600;
+            }
+
+            .chip.more {
+                margin-left: auto;
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+        .filters .gap {
+            width: 8px;
+        }
+
+        /* Section head */
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-top: 46px;
+        }
+
+            .section-head h2 {
+                font-size: 38px;
+                font-weight: 500;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+
+        .count {
+            background: #ece7dc;
+            color: var(--muted);
+            font-size: 18px;
+            border-radius: 999px;
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+        }
+
+        .sub {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 20px;
+            margin: 4px 0 24px;
+        }
+
+        /* Cards */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 28px;
+            align-items: start;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 26px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,.05);
+        }
+
+        .photo {
+            position: relative;
+            height: 290px;
+            background: #c8643c center/cover no-repeat;
+        }
+
+        .status {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #fff;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 17px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .status::before {
+                content: "";
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: var(--amber);
+            }
+
+            .status.open {
+                color: var(--green);
+            }
+
+                .status.open::before {
+                    background: var(--green);
+                }
+
+            .status:not(.open) {
+                color: var(--amber);
+            }
+
+        .fav {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #fff;
+            border: 0;
+            display: grid;
+            place-items: center;
+        }
+
+        .body {
+            padding: 28px 26px 22px;
+        }
+
+        .cat {
+            color: var(--maroon);
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: .14em;
+        }
+
+        .title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+            .title-row h3 {
+                margin: 0;
+                font-size: 34px;
+                font-weight: 500;
+            }
+
+        .menu {
+            background: none;
+            border: 0;
+            font-size: 28px;
+            letter-spacing: 2px;
+            line-height: 1;
+            padding: 4px;
+        }
+
+        .owner {
+            color: var(--muted);
+            font-size: 19px;
+            margin: 4px 0 24px;
+        }
+
+        .loc {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 20px;
+        }
+
+            .loc svg {
+                color: var(--maroon);
+                flex: none;
+            }
+
+        .pay {
+            display: flex;
+            gap: 10px;
+            margin: 16px 0 26px;
+        }
+
+            .pay span {
+                background: #f1efec;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-weight: 600;
+                font-size: 16px;
+            }
+
+        .items {
+            border-top: 1px solid var(--line);
+            padding-top: 18px;
+        }
+
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+            .item .price {
+                margin-left: auto;
+            }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #e4f4e8;
+            color: var(--green);
+        }
+
+            .tag::before {
+                content: "";
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--green);
+            }
+
+            .tag.low {
+                background: #fdf0d6;
+                color: var(--amber);
+            }
+
+                .tag.low::before {
+                    background: var(--amber);
+                }
+
+        .card-foot {
+            border-top: 1px solid var(--line);
+            padding-top: 22px;
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            font-weight: 600;
+            font-size: 20px;
+        }
+
+        .stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .view {
+            margin-left: auto;
+            color: var(--maroon);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @@media (max-width: 1000px) {
+            .nav, .search {
+                display: none;
+            }
+        }
+
+        @@media (max-width: 900px) {
+            .page {
+                padding: 36px 20px 60px;
+            }
+
+            h1 {
+                font-size: 42px;
+            }
+        }
+
+        @@media (max-width: 760px) {
+            .foot-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    
+        /* ---------- Interactive filters, panel, seller cards ---------- */
+        button {
+            font-family: inherit;
+        }
+
+        .chip {
+            transition: background .15s, color .15s, border-color .15s;
+        }
+
+            .chip:hover {
+                border-color: #cfc6b3;
+            }
+
+            .chip.active:hover {
+                border-color: var(--ink);
+            }
+
+        .sortsel {
+            border: 0;
+            background: transparent;
+            font: inherit;
+            font-size: 20px;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .card[hidden] {
+            display: none;
+        }
+
+        .photo {
+            background-color: var(--accent, #c8643c);
+        }
+
+            .photo.no-cover {
+                display: grid;
+                place-items: center;
+            }
+
+        .initial {
+            font-size: 120px;
+            font-weight: 700;
+            color: rgba(255,255,255,.35);
+            line-height: 1;
+            user-select: none;
+        }
+
+        .title-row + .loc {
+            margin-top: 18px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted);
+            font-size: 20px;
+        }
+
+            .empty[hidden] {
+                display: none;
+            }
+
+            .empty .chip {
+                margin-top: 16px;
+            }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            justify-content: flex-end;
+            background: rgba(32, 40, 32, .45);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .25s, visibility .25s;
+        }
+
+            .overlay.open {
+                opacity: 1;
+                visibility: visible;
+            }
+
+        .panel {
+            width: clamp(380px, 50vw, 640px);
+            max-width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,.94);
+            backdrop-filter: blur(14px);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -12px 0 40px rgba(0,0,0,.18);
+            transform: translateX(100%);
+            transition: transform .3s ease;
+        }
+
+        .overlay.open .panel {
+            transform: none;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 30px 30px 18px;
+        }
+
+        .panel-eyebrow {
+            color: var(--maroon);
+            font-weight: 500;
+            font-size: 15px;
+        }
+
+        .panel-head h2 {
+            font-size: 30px;
+            font-weight: 500;
+            letter-spacing: -.01em;
+            margin-top: 6px;
+        }
+
+        .close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 0;
+            background: #F1F0EB;
+            display: grid;
+            place-items: center;
+            color: var(--ink);
+        }
+
+        .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 30px 24px;
+        }
+
+            .panel-body section {
+                margin-bottom: 30px;
+            }
+
+            .panel-body h3 {
+                font-size: 15px;
+                font-weight: 700;
+                margin-bottom: 14px;
+            }
+
+        .pchips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pchip {
+            height: 42px;
+            padding: 0 22px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid #E7E4DC;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+            .pchip.active {
+                background: #FFF5F2;
+                border-color: var(--maroon);
+                color: var(--maroon);
+            }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .panel input[type=range] {
+            width: 100%;
+            accent-color: var(--maroon);
+            margin: 4px 0;
+        }
+
+        .checks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 22px;
+        }
+
+        .check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+            .check input {
+                width: 18px;
+                height: 18px;
+                accent-color: var(--maroon);
+            }
+
+        .select {
+            width: 100%;
+            height: 46px;
+            border: 1px solid #E7E4DC;
+            border-radius: 12px;
+            padding: 0 14px;
+            font: inherit;
+            font-size: 15px;
+            background: #fff;
+        }
+
+        .panel-foot {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 30px 28px;
+            border-top: 1px solid var(--line);
+        }
+
+        .linkbtn {
+            background: none;
+            border: 0;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 15px;
+            text-decoration: underline;
+        }
+
+        .panel-foot .btn {
+            flex: 1;
+            border: 0;
+        }
+
+        @@media (max-width: 700px) {
+            .panel {
+                width: 100%;
+            }
+
+            .sortsel {
+                font-size: 17px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .overlay, .panel {
+                transition: none;
+            }
+        }
+
+        .tag.sold {
+            background: #fde7e7;
+            color: #b3261e;
+        }
+
+            .tag.sold::before {
+                background: #b3261e;
+            }
+
+        .item.soldout .price {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+        /* ---------- Equal-size stall cards + scrollable filter panel ---------- */
+        .grid {
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            grid-auto-rows: 1fr;
+            align-items: stretch;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+            .card .body {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .card .grow {
+                flex: 1;
+                min-height: 8px;
+            }
+
+        .panel {
+            height: 100%;
+            max-height: 100dvh;
+            overflow: hidden;
+        }
+
+        .panel-head, .panel-foot {
+            flex: none;
+        }
+
+        .panel-body {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lagu">
+
+        @* Same header as the landing page *@
+        <header class="lagu-header">
+            <div class="inner">
+                <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">L</span>LagU</a>
+                <nav class="nav" aria-label="Primary">
+                    <a asp-controller="Home" asp-action="Index">Home</a>
+                    <a class="active" asp-controller="Stalls" asp-action="OpenToday" aria-current="page">Open today</a>
+                    <a asp-controller="Sellers" asp-action="Start">Sell on LagU</a>
+                </nav>
+                <div class="header-right">
+                    <form class="search" method="get" asp-controller="Stalls" asp-action="OpenToday" role="search">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="6" cy="6" r="4.7" /><path d="M9.5 10.2l2.7 2.7" /></svg>
+                        <input type="search" name="q" placeholder="Search stalls or items" aria-label="Search stalls or items">
+                    </form>
+                    <a class="login" asp-controller="Account" asp-action="Login">Log in</a>
+                    <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Sign up</a>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-bg">
+            <main class="page">
+                <div class="date-row">
+                    <span class="date">@today</span>
+                    <span class="live">LIVE</span>
+                </div>
+                <h1>What’s <span>open</span> today?</h1>
+                <p class="lede">Fresh finds from student sellers, right here on campus.</p>
+
+                <div class="filters" role="group" aria-label="Filters">
+                    @foreach (var c in categories)
+                    {
+                        <button type="button" class="chip @(c == "All" ? "active" : "")" data-cat="@c" aria-pressed="@(c == "All" ? "true" : "false")">@c</button>
+                    }
+                    <span class="gap"></span>
+                    @foreach (var b in budgets)
+                    {
+                        <button type="button" class="chip @(b.Label == "Any budget" ? "budget-active" : "")" data-budget data-min="@b.Min" data-max="@b.Max" aria-pressed="@(b.Label == "Any budget" ? "true" : "false")">@b.Label</button>
+                    }
+                    <button class="chip more" type="button" id="openFilters" aria-haspopup="dialog" aria-controls="filterPanel">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+                        More filters
+                    </button>
+                </div>
+
+                <div class="section-head">
+                    <h2>Open today <span class="count" id="openCount" aria-live="polite">@openCount</span></h2>
+                </div>
+                <div class="sub">
+                    <span>Updated just now</span>
+                    <select class="sortsel" data-sort aria-label="Sort stalls">
+                        <option value="newest">Newest first</option>
+                        <option value="priceLow">Price: low to high</option>
+                        <option value="priceHigh">Price: high to low</option>
+                        <option value="likes">Most liked</option>
+                    </select>
+                </div>
+
+                <section class="grid" id="stallGrid">
+                    @foreach (var s in stalls)
+                    {
+                        var hasCover = !string.IsNullOrWhiteSpace(s.CoverImage);
+                        var shown = s.Items.Take(Math.Max(0, s.MaxItemsShown)).ToList();
+                        var statusText = s.PublicStatus;
+                        <article class="card"
+                                 data-category="@s.Category"
+                                 data-open="@(s.IsOpen ? "true" : "false")"
+                                 data-prices="@string.Join(",", s.Items.Select(i => i.Price))"
+                                 data-payments="@string.Join("|", s.Payments)"
+                                 data-posted="@(new DateTimeOffset(s.PostedAt).ToUnixTimeSeconds())"
+                                 data-likes="@s.LikesToday"
+                                 style="--accent:@SafeColor(s.AccentColor)">
+                            <div class="photo @(hasCover ? "" : "no-cover")" style="@(hasCover ? $"background-image:url('{s.CoverImage}')" : null)">
+                                @if (!hasCover && s.Name.Length > 0)
+                                {
+                                    <span class="initial" aria-hidden="true">@s.Name[0]</span>
+                                }
+                                <span class="status @(s.IsOpen ? "open" : "")">@statusText</span>
+                                <button class="fav" type="button" aria-label="Save @s.Name">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20Z" /></svg>
+                                </button>
+                            </div>
+                            <div class="body">
+                                <div class="cat">@s.Category</div>
+                                <div class="title-row">
+                                    <h3>@s.Name</h3>
+                                    <button class="menu" type="button" aria-label="More options">•••</button>
+                                </div>
+                                @if (s.ShowOwner)
+                                {
+                                    <div class="owner">by @s.Seller.FullName</div>
+                                }
+
+                                @if (s.ShowLocation)
+                                {
+                                    <div class="loc">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                                        @s.Location
+                                    </div>
+                                }
+                                @if (s.ShowPayments && s.Payments.Any())
+                                {
+                                    <div class="pay">
+                                        @foreach (var p in s.Payments)
+                                        {
+                                            <span>@p</span>
+                                        }
+                                    </div>
+                                }
+
+                                @if (shown.Any())
+                                {
+                                    <div class="items">
+                                        @foreach (var i in shown)
+                                        {
+                                            <div class="item @(i.Status == ItemStatus.SoldOut ? "soldout" : "")">
+                                                <span>@i.Name</span>
+                                                <span class="tag @i.StatusCss">@i.StatusLabel</span>
+                                                <span class="price">₱@i.Price</span>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+
+                                <div class="grow"></div>
+                                <div class="card-foot">
+                                    <span class="stat">
+                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20Z" /></svg>
+                                        @s.LikesToday
+                                    </span>
+                                    <span class="stat">
+                                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 19l1.5-3.5A8 8 0 1 1 9 18Z" /></svg>
+                                        @s.CommentsToday
+                                    </span>
+                                    <a class="view" asp-controller="Stalls" asp-action="Details" asp-route-id="@s.Id">
+                                        View stall
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </section>
+
+                <div class="empty" id="emptyState" hidden>
+                    <p>No stalls match these filters.</p>
+                    <button type="button" class="chip" id="clearFilters">Clear filters</button>
+                </div>
+            </main>
+        </div>
+
+        <!-- ================= FILTER PANEL ================= -->
+        <div class="overlay" id="overlay" aria-hidden="true">
+            <aside class="panel" id="filterPanel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-eyebrow">Find your next stop</div>
+                        <h2 id="panelTitle">Filter stalls</h2>
+                    </div>
+                    <button type="button" class="close" id="closeFilters" aria-label="Close filters">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13" /></svg>
+                    </button>
+                </div>
+
+                <div class="panel-body">
+                    <section>
+                        <h3>Category</h3>
+                        <div class="pchips">
+                            @foreach (var c in categories)
+                            {
+                                <button type="button" class="pchip @(c == "All" ? "active" : "")" data-cat="@c" aria-pressed="@(c == "All" ? "true" : "false")">@c</button>
+                            }
+                        </div>
+                    </section>
+
+                    <section>
+                        <h3>Budget</h3>
+                        <div class="range-labels"><span id="minLabel">₱0</span><span id="maxLabel">₱200+</span></div>
+                        <input type="range" id="minRange" min="0" max="200" step="10" value="0" aria-label="Minimum price">
+                        <input type="range" id="maxRange" min="0" max="200" step="10" value="200" aria-label="Maximum price">
+                    </section>
+
+                    @if (paymentOptions.Any())
+                    {
+                        <section>
+                            <h3>Payment methods</h3>
+                            <div class="checks">
+                                @foreach (var p in paymentOptions)
+                                {
+                                    <label class="check"><input type="checkbox" name="pay" value="@p"> @p</label>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    <section>
+                        <h3>Sort by</h3>
+                        <select class="select" data-sort aria-label="Sort stalls">
+                            <option value="newest">Newest first</option>
+                            <option value="priceLow">Price: low to high</option>
+                            <option value="priceHigh">Price: high to low</option>
+                            <option value="likes">Most liked</option>
+                        </select>
+                    </section>
+                </div>
+
+                <div class="panel-foot">
+                    <button type="button" class="linkbtn" id="resetFilters">Clear all</button>
+                    <button type="button" class="btn btn-primary" id="applyFilters">Show stalls</button>
+                </div>
+            </aside>
+        </div>
+
+        <footer class="lagu-footer">
+            <div class="wrap">
+                <div class="foot-grid">
+                    <div>
+                        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">L</span>LagU</a>
+                        <p class="about">Your campus marketplace for today’s pop-up stalls. Browse online, then pay and pick up in person.</p>
+                    </div>
+                    <div>
+                        <h4>Explore</h4>
+                        <ul>
+                            <li><a asp-controller="Stalls" asp-action="OpenToday">Open today</a></li>
+                            <li><a asp-controller="Stalls" asp-action="Index">Browse stalls</a></li>
+                            <li><a asp-controller="Sellers" asp-action="Start">Sell on LagU</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4>Community</h4>
+                        <ul>
+                            <li><a asp-controller="Account" asp-action="Register">Create an account</a></li>
+                            <li><a asp-controller="Home" asp-action="Terms">Terms &amp; conditions</a></li>
+                            <li><a asp-controller="Home" asp-action="Guidelines">Community guidelines</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="foot-bottom">
+                    <span>© @DateTime.Now.Year LagU. Made for campus communities.</span>
+                    <span>Pay and pick up in person. No delivery, no online checkout.</span>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        (function () {
+            var MAXB = 200;
+            var state = { cat: 'All', min: 0, max: MAXB, pay: [], sort: 'newest' };
+            var grid = document.getElementById('stallGrid');
+            var cards = Array.prototype.slice.call(grid.querySelectorAll('.card'));
+            var overlay = document.getElementById('overlay');
+            var openBtn = document.getElementById('openFilters');
+            var closeBtn = document.getElementById('closeFilters');
+            var lastFocus = null;
+
+            function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+            function prices(c) { return c.dataset.prices ? c.dataset.prices.split(',').map(Number) : []; }
+            function money(v, isMax) { return '₱' + v + (isMax && v >= MAXB ? '+' : ''); }
+
+            function matches(c) {
+                if (state.cat !== 'All' && c.dataset.category !== state.cat) return false;
+                if (state.min > 0 || state.max < MAXB) {
+                    var ok = prices(c).some(function (p) { return p >= state.min && (state.max >= MAXB || p <= state.max); });
+                    if (!ok) return false;
+                }
+                var accepts = c.dataset.payments ? c.dataset.payments.split('|') : [];
+                return state.pay.every(function (p) { return accepts.indexOf(p) > -1; });
+            }
+
+            var sorters = {
+                newest: function (a, b) { return b.dataset.posted - a.dataset.posted; },
+                priceLow: function (a, b) { return low(a, 1e9) - low(b, 1e9); },
+                priceHigh: function (a, b) { return low(b, -1) - low(a, -1); },
+                likes: function (a, b) { return b.dataset.likes - a.dataset.likes; }
+            };
+            function low(c, none) { var p = prices(c); return p.length ? Math.min.apply(null, p) : none; }
+
+            function render() {
+                cards.sort(sorters[state.sort]).forEach(function (c) { grid.appendChild(c); });
+
+                var visible = 0, open = 0;
+                cards.forEach(function (c) {
+                    var ok = matches(c);
+                    c.hidden = !ok;
+                    if (ok) { visible++; if (c.dataset.open === 'true') open++; }
+                });
+
+                document.getElementById('openCount').textContent = open;
+                document.getElementById('applyFilters').textContent = 'Show ' + visible + (visible === 1 ? ' stall' : ' stalls');
+                document.getElementById('emptyState').hidden = visible !== 0;
+
+                all('[data-cat]').forEach(function (b) {
+                    var on = b.dataset.cat === state.cat;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on);
+                });
+                all('[data-budget]').forEach(function (b) {
+                    var on = +b.dataset.min === state.min && +b.dataset.max === state.max;
+                    b.classList.toggle('budget-active', on);
+                    b.setAttribute('aria-pressed', on);
+                });
+                document.getElementById('minRange').value = state.min;
+                document.getElementById('maxRange').value = state.max;
+                document.getElementById('minLabel').textContent = money(state.min, false);
+                document.getElementById('maxLabel').textContent = money(state.max, true);
+                all('[data-sort]').forEach(function (s) { s.value = state.sort; });
+                all('input[name=pay]').forEach(function (i) { i.checked = state.pay.indexOf(i.value) > -1; });
+            }
+
+            function reset() { state.cat = 'All'; state.min = 0; state.max = MAXB; state.pay = []; state.sort = 'newest'; render(); }
+
+            /* Chips: category + budget (tap again to clear) */
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-cat]');
+                if (t) { state.cat = (t.dataset.cat === state.cat) ? 'All' : t.dataset.cat; render(); return; }
+                t = e.target.closest('[data-budget]');
+                if (t) {
+                    var same = +t.dataset.min === state.min && +t.dataset.max === state.max;
+                    state.min = same ? 0 : +t.dataset.min;
+                    state.max = same ? MAXB : +t.dataset.max;
+                    render();
+                }
+            });
+
+            /* Panel controls */
+            document.getElementById('minRange').addEventListener('input', function (e) {
+                state.min = +e.target.value; if (state.min > state.max) state.max = state.min; render();
+            });
+            document.getElementById('maxRange').addEventListener('input', function (e) {
+                state.max = +e.target.value; if (state.max < state.min) state.min = state.max; render();
+            });
+            all('input[name=pay]').forEach(function (i) {
+                i.addEventListener('change', function () {
+                    state.pay = all('input[name=pay]:checked').map(function (x) { return x.value; }); render();
+                });
+            });
+            all('[data-sort]').forEach(function (s) {
+                s.addEventListener('change', function () { state.sort = s.value; render(); });
+            });
+            document.getElementById('resetFilters').addEventListener('click', reset);
+            document.getElementById('clearFilters').addEventListener('click', reset);
+
+            /* Open / close the panel */
+            function openPanel() {
+                lastFocus = document.activeElement;
+                overlay.classList.add('open');
+                overlay.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                closeBtn.focus();
+            }
+            function closePanel() {
+                overlay.classList.remove('open');
+                overlay.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+                if (lastFocus) lastFocus.focus();
+            }
+            openBtn.addEventListener('click', openPanel);
+            closeBtn.addEventListener('click', closePanel);
+            document.getElementById('applyFilters').addEventListener('click', closePanel);
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) closePanel(); });   // click outside the panel
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) closePanel(); });
+
+            render();
+        })();
+    </script>
+
+</body>
+</html>
