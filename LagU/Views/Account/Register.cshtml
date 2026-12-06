@@ -1,5 +1,523 @@
-﻿@using LagU
-@using LagU.Models
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+﻿@model LagU.Models.RegisterModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Join Latag";
+}
 
-Register
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LagU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --maroon: #6E1E2A;
+            --maroon-hover: #581620;
+            --text-dark: #1A1A1A;
+            --text-muted: #767676;
+            --border-color: #E2E2E2;
+            --bg-light: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+        }
+
+        /* Left Marketing Panel */
+        .left-panel {
+            flex: 1;
+            background: linear-gradient(165deg, #D8C7CA 0%, #9E6E76 48%, #6B1E29 100%);
+            padding: 40px 56px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #FFFFFF;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: #6B1E29;
+            text-decoration: none;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-icon {
+            background-color: #6B1E29;
+            color: #D4AF37;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px 10px 10px 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            line-height: 1;
+        }
+
+        .brand-icon img {
+            display: block;
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+            /* Adjust -1px or -2px if your PNG file itself has extra empty space at the top */
+            transform: translateY(-1px);
+            }
+
+        .hero-content {
+            max-width: 440px;
+            margin: auto 0;
+        }
+
+        .badge-pill {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(4px);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .hero-content h1 {
+            font-size: 2.85rem;
+            line-height: 1.12;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
+        }
+
+        .hero-content p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 36px;
+        }
+
+        /* Floating Stall Card */
+        .promo-card {
+            background: #FFFFFF;
+            color: var(--text-dark);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            max-width: 390px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+            transform: rotate(-1.5deg);
+        }
+
+            .promo-card img {
+                width: 135px;
+                height: 105px;
+                object-fit: cover;
+                border-radius: 10px;
+            }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #E8F5E9;
+            color: #2E7D32;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: #2E7D32;
+            border-radius: 50%;
+        }
+
+        .promo-card h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .promo-card span {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .left-footer {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Right Form Panel */
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 28px;
+            right: 28px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #F4F4F4;
+            color: #555;
+            text-decoration: none;
+            display: grid;
+            place-items: center;
+            font-size: 1.1rem;
+            transition: background 0.2s;
+        }
+
+            .close-btn:hover {
+                background: #E5E5E5;
+            }
+
+        .form-container {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .eyebrow {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--maroon);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .form-container h2 {
+            font-size: 2.1rem;
+            font-weight: 400;
+            margin-bottom: 8px;
+        }
+
+        .login-prompt {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+        }
+
+            .login-prompt a {
+                color: var(--maroon);
+                font-weight: 600;
+                text-decoration: none;
+            }
+
+        /* Role Selector Cards */
+        .role-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .role-card {
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #FFFFFF;
+        }
+
+            .role-card.active {
+                border-color: var(--maroon);
+                background-color: #FDF9FA;
+            }
+
+        .role-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            flex-shrink: 0;
+            background: #F4F4F4;
+            color: #555;
+        }
+
+        .role-card.active .role-icon {
+            background: var(--maroon);
+            color: #FFFFFF;
+        }
+
+        .role-info strong {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 2px;
+        }
+
+        .role-info small {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        /* Inputs */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+            .form-group label {
+                display: block;
+                font-size: 0.8rem;
+                font-weight: 600;
+                margin-bottom: 6px;
+                color: #2B2B2B;
+            }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #FFFFFF;
+        }
+
+            .form-control:focus {
+                border-color: var(--maroon);
+            }
+
+            .form-control::placeholder {
+                color: #A0A0A0;
+            }
+
+        .section-divider {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin: 26px 0 14px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background-color 0.2s;
+        }
+
+            .btn-submit:hover {
+                background-color: var(--maroon-hover);
+            }
+
+        .terms-text {
+            text-align: center;
+            font-size: 0.72rem;
+            color: #8E8E8E;
+            margin-top: 14px;
+        }
+
+        .validation-msg {
+            color: #C62828;
+            font-size: 0.75rem;
+            margin-top: 4px;
+            display: block;
+        }
+
+        /* Responsive */
+        @@media (max-width: 900px) {
+            body {
+                flex-direction: column;
+            }
+
+            .left-panel {
+                padding: 32px 24px;
+            }
+
+            .promo-card {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Left Panel -->
+    <div class="left-panel">
+        <a href="/" class="brand-logo">
+            <span class="brand-icon">L</span>
+            <span>LagU</span>
+        </a>
+
+        <div class="hero-content">
+            <span class="badge-pill">Made for campus</span>
+            <h1>Set up your latag.<br />Show up. Sell out.</h1>
+            <p>Join your campus marketplace and reach buyers before they even step outside.</p>
+
+            <div class="promo-card">
+                <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80" alt="Bowl & Bloom" />
+                <div>
+                    <div class="status-tag">
+                        <span class="status-dot"></span> Available
+                    </div>
+                    <h3>Bowl &amp; Bloom</h3>
+                    <span>Spot B3 · Open today</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="left-footer">
+            Always pay and pick up in person.
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel">
+        <a href="/" class="close-btn" title="Close">&times;</a>
+
+        <div class="form-container">
+            <div class="eyebrow">CREATE YOUR ACCOUNT</div>
+            <h2>Join Latag</h2>
+            <p class="login-prompt">
+                Already have an account? <a asp-controller="Account" asp-action="Login">Log in</a>
+            </p>
+
+            <form asp-controller="Account" asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Role" id="roleInput" />
+
+                <!-- Role Selection -->
+                <div class="role-grid">
+                    <div class="role-card @(Model.Role == "Seller" ? "active" : "")" data-role="Seller" onclick="selectRole('Seller')">
+                        <div class="role-icon">P</div>
+                        <div class="role-info">
+                            <strong>I want to sell</strong>
+                            <small>Post stalls and manage stock</small>
+                        </div>
+                    </div>
+
+                    <div class="role-card @(Model.Role == "Buyer" ? "active" : "")" data-role="Buyer" onclick="selectRole('Buyer')">
+                        <div class="role-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="role-info">
+                            <strong>Join as a buyer</strong>
+                            <small>Like, comment and follow</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Base Account Fields -->
+                <div class="form-group">
+                    <label asp-for="FullName"></label>
+                    <input asp-for="FullName" class="form-control" placeholder="e.g. Mika Santos" />
+                    <span asp-validation-for="FullName" class="validation-msg"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Password"></label>
+                    <input asp-for="Password" class="form-control" placeholder="At least 8 characters" />
+                    <span asp-validation-for="Password" class="validation-msg"></span>
+                </div>
+
+                <!-- Conditional Seller Section -->
+                <div id="sellerFields" style="display: @(Model.Role == "Seller" ? "block" : "none");">
+                    <div class="section-divider">YOUR STALL</div>
+
+                    <div class="form-group">
+                        <label asp-for="StallName"></label>
+                        <input asp-for="StallName" class="form-control" placeholder="e.g. Bowl & Bloom" />
+                        <span asp-validation-for="StallName" class="validation-msg"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="PrimaryCategory"></label>
+                        <select asp-for="PrimaryCategory" class="form-control">
+                            <option value="Food">Food</option>
+                            <option value="Beverages">Beverages</option>
+                            <option value="Thrift & Apparel">Thrift &amp; Apparel</option>
+                            <option value="Crafts & Art">Crafts &amp; Art</option>
+                            <option value="School Supplies">School Supplies</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    @(Model.Role == "Seller" ? "Continue stall setup →" : "Create buyer account →")
+                </button>
+
+                <p class="terms-text">
+                    By continuing, you agree to Latag's community guidelines and terms.
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function selectRole(role) {
+            document.getElementById('roleInput').value = role;
+
+            // Update card active states
+            document.querySelectorAll('.role-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.role === role);
+            });
+
+            // Toggle seller-specific inputs & button text
+            const sellerFields = document.getElementById('sellerFields');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (role === 'Seller') {
+                sellerFields.style.display = 'block';
+                submitBtn.textContent = 'Continue stall setup →';
+            } else {
+                sellerFields.style.display = 'none';
+                submitBtn.textContent = 'Create buyer account →';
+            }
+        }
+    </script>
+</body>
+</html>
