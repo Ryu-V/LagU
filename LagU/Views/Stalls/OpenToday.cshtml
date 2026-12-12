@@ -14,8 +14,7 @@
         (Label: "₱100+", Min: 100, Max: 200)
     };
 
-    // Replace SampleStalls() with the stalls your controller posts: return View(listOfStalls);
-    var stalls = (Model ?? SampleStalls()).OrderByDescending(s => s.PostedAt).ToList();
+    var stalls = (Model ?? Enumerable.Empty<Stall>()).OrderByDescending(s => s.PostedAt).ToList();
     var openCount = stalls.Count(s => s.IsOpen);
     var paymentOptions = stalls.SelectMany(s => s.Payments).Distinct().ToList();
 }
@@ -23,60 +22,6 @@
 @functions {
     static string SafeColor(string? c) =>
         c != null && System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$") ? c : "#c8643c";
-
-    static List<Stall> SampleStalls() => new()
-    {
-        new Stall
-        {
-            Id = 1, Category = "Food", Name = "Bowl & Bloom", Seller = new Seller { Id = 1, FullName = "Mika Santos" },
-            SpotName = "Spot B3", LocationNote = "near the Library", OpensAt = new TimeOnly(10, 30), ClosesAt = new TimeOnly(16, 30),
-            IsOpen = true, CoverImage = "/images/stalls/bowl-and-bloom.jpg", PostedAt = DateTime.Now.AddMinutes(-5),
-            LikesToday = 128, LikesYesterday = 104, CommentsToday = 16, UnansweredComments = 4,
-            Payments = new() { "Cash", "GCash", "Maya" },
-            Items = new()
-            {
-                new() { Id = 1, Name = "Korean Chicken Bowl", Price = 95, Status = ItemStatus.Available },
-                new() { Id = 2, Name = "Tofu Sesame Bowl", Price = 85, Status = ItemStatus.LowStock },
-                new() { Id = 3, Name = "Calamansi Iced Tea", Price = 35, Status = ItemStatus.Available },
-                new() { Id = 4, Name = "Brown Butter Cookie", Price = 45, Status = ItemStatus.SoldOut }
-            }
-        },
-        new Stall
-        {
-            Id = 2, Category = "Drinks", Name = "Sippy Club", Seller = new Seller { Id = 2, FullName = "Lia Mendoza" },
-            SpotName = "Spot A1", LocationNote = "Main Walk", OpensAt = new TimeOnly(13, 0), ClosesAt = new TimeOnly(17, 0),
-            IsOpen = false, AccentColor = "#2f6f5e", ShowOwner = false, PostedAt = DateTime.Now.AddMinutes(-20),
-            LikesToday = 86, LikesYesterday = 70, CommentsToday = 9,
-            Payments = new() { "Cash", "GCash" },
-            Items = new()
-            {
-                new() { Id = 5, Name = "Strawberry Matcha", Price = 80 },
-                new() { Id = 6, Name = "Sea Salt Latte", Price = 75 }
-            }
-        },
-        new Stall
-        {
-            Id = 3, Category = "Thrift", Name = "Second Story", Seller = new Seller { Id = 3, FullName = "Pao Lim" },
-            SpotName = "Spot C4", LocationNote = "Student Center", OpensAt = new TimeOnly(9, 0), ClosesAt = new TimeOnly(15, 0),
-            IsOpen = true, AccentColor = "#7a1f2e", MaxItemsShown = 1, ShowPayments = false, PostedAt = DateTime.Now.AddMinutes(-45),
-            LikesToday = 64, LikesYesterday = 51, CommentsToday = 7,
-            Payments = new() { "Cash", "Maya" },
-            Items = new()
-            {
-                new() { Id = 7, Name = "Vintage campus tee", Price = 120, Status = ItemStatus.LowStock },
-                new() { Id = 8, Name = "Canvas tote", Price = 90 }
-            }
-        },
-        new Stall
-        {
-            Id = 4, Category = "Crafts", Name = "Paper & Pine", Seller = new Seller { Id = 4, FullName = "Ria Cruz" },
-            SpotName = "Spot D2", LocationNote = "Art Building", OpensAt = new TimeOnly(11, 0), ClosesAt = new TimeOnly(16, 0),
-            IsOpen = true, AccentColor = "#b0762b", ShowLocation = false, MaxItemsShown = 0, PostedAt = DateTime.Now.AddHours(-2),
-            LikesToday = 31, LikesYesterday = 28, CommentsToday = 3,
-            Payments = new() { "GCash" },
-            Items = new() { new() { Id = 9, Name = "Handmade bookmarks", Price = 40 } }
-        }
-    };
 }
 <!DOCTYPE html>
 <html lang="en">

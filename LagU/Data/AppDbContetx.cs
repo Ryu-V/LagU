@@ -1,0 +1,35 @@
+﻿using Microsoft.EntityFrameworkCore;
+using LagU.Models;
+
+namespace LagU.Data
+{
+    public class AppDbContext : DbContext
+    {
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+        {
+        }
+
+        public DbSet<Seller> Sellers { get; set; }
+        public DbSet<Stall> Stalls { get; set; }
+        public DbSet<StallItem> StallItems { get; set; }
+        public DbSet<StallLink> StallLinks { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Prevent EF Core from failing on computed properties
+            modelBuilder.Entity<Seller>().Ignore(s => s.FirstName);
+            modelBuilder.Entity<Seller>().Ignore(s => s.Initials);
+
+            modelBuilder.Entity<Stall>().Ignore(s => s.Location);
+            modelBuilder.Entity<Stall>().Ignore(s => s.HoursText);
+            modelBuilder.Entity<Stall>().Ignore(s => s.ClosesText);
+            modelBuilder.Entity<Stall>().Ignore(s => s.StatusLine);
+            modelBuilder.Entity<Stall>().Ignore(s => s.PublicStatus);
+            modelBuilder.Entity<Stall>().Ignore(s => s.ItemsAvailable);
+            modelBuilder.Entity<Stall>().Ignore(s => s.ItemsTotal);
+            modelBuilder.Entity<Stall>().Ignore(s => s.LikesDelta);
+        }
+    }
+}

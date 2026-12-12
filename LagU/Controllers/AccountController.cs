@@ -1,10 +1,25 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using LagU.Data;
 using LagU.Models;
+
 namespace LagU.Controllers
 {
     public class AccountController : Controller
     {
-        //Login
+        private readonly AppDbContext _context;
+        private readonly PasswordHasher<Seller> _passwordHasher = new();
+
+        public AccountController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        //===================================================================================LOGIN
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -14,7 +29,7 @@ namespace LagU.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Login(LoginModel model, string? returnUrl = null)
+        public async Task<IActionResult> Login(LoginModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
 
@@ -23,34 +38,55 @@ namespace LagU.Controllers
                 return View(model);
             }
 
-            // TODO: Authenticate user credentials against your database/Identity
-            // bool isValid = _authService.ValidateUser(model.Identifier, model.Password);
-            // if (!isValid)
-            // {
-            //     ModelState.AddModelError(string.Empty, "Invalid login credentials.");
-            //     return View(model);
-            // }
+            // Match by FullName or Email
+            var user = await _context.Sellers
+                .FirstOrDefaultAsync(u => u.FullName == model.Identifier || u.Email == model.Identifier);
+
+            if (user == null)
+            {
+                ModelState.AddModelError(string.Empty, "Account not found. Please check your name/email or register.");
+                return View(model);
+            }
+
+            var verifyResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, model.Password);
+            if (verifyResult == PasswordVerificationResult.Failed)
+            {
+                ModelState.AddModelError(string.Empty, "Invalid password.");
+                return View(model);
+            }
+
+            await SignInUserAsync(user, model.RememberMe);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
                 return Redirect(returnUrl);
             }
 
-            return RedirectToAction("Index", "Home");
+            return user.Role == "Seller"
+                ? RedirectToAction("Start", "Sellers")
+                : RedirectToAction("OpenToday", "Stalls");
         }
 
-        //Register
+        //===================================================================================REGISTER
+        [HttpGet]
         public IActionResult Register()
         {
             return View(new RegisterModel());
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Register(RegisterModel model)
+        public async Task<IActionResult> Register(RegisterModel model)
         {
             if (model.Role == "Seller" && string.IsNullOrWhiteSpace(model.StallName))
             {
                 ModelState.AddModelError(nameof(model.StallName), "Stall name is required for sellers.");
+            }
+
+            bool exists = await _context.Sellers.AnyAsync(u => u.FullName == model.FullName);
+            if (exists)
+            {
+                ModelState.AddModelError(nameof(model.FullName), "An account with this full name already exists.");
             }
 
             if (!ModelState.IsValid)
@@ -58,13 +94,64 @@ namespace LagU.Controllers
                 return View(model);
             }
 
-            // TODO: Save user and stall to database, sign in user
+            //===================================================================================USER CREATION
+            var user = new Seller
+            {
+                FullName = model.FullName.Trim(),
+                Role = model.Role
+            };
+            user.PasswordHash = _passwordHasher.HashPassword(user, model.Password);
+
+            _context.Sellers.Add(user);
+            await _context.SaveChangesAsync();
+
+            // 2. If Seller, create their initial Stall linked to their SellerId
             if (model.Role == "Seller")
             {
-                return RedirectToAction("StallSetup", "Seller");
+                var stall = new Stall
+                {
+                    SellerId = user.Id,
+                    Name = model.StallName!.Trim(),
+                    Category = model.PrimaryCategory ?? "Food",
+                    IsOpen = false
+                };
+
+                _context.Stalls.Add(stall);
+                await _context.SaveChangesAsync();
+
+                // Sign them in immediately so SellersController.Start() sees them as authenticated
+                await SignInUserAsync(user, rememberMe: true);
+                return RedirectToAction("Start", "Sellers");
             }
 
+            await SignInUserAsync(user, rememberMe: true);
+            return RedirectToAction("OpenToday", "Stalls");
+        }
+        //===================================================================================LOGOUT
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("Index", "Home");
+        }
+
+        private async Task SignInUserAsync(Seller user, bool rememberMe)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.FullName),
+                new Claim(ClaimTypes.Role, user.Role)
+            };
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = new ClaimsPrincipal(identity);
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                principal,
+                new AuthenticationProperties { IsPersistent = rememberMe });
         }
     }
 }

@@ -12,6 +12,8 @@ public enum ItemStatus
 /// <summary>The student seller (sidebar profile: "Mika Santos / Bowl & Bloom").</summary>
 public class Seller
 {
+    public string Role { get; set; } = "Seller";          // "Seller" or "Buyer"
+    public string PasswordHash { get; set; } = "";
     public int Id { get; set; }
     public string FullName { get; set; } = "";
     public string? Email { get; set; }
@@ -50,8 +52,9 @@ public class StallItem
 
 public class StallLink
 {
-    public string Label { get; set; } = "";              // e.g. "Instagram"
-    public string Url { get; set; } = "";
+    public int Id { get; set; }
+    public string Label { get; set; } = "";              
+    public string Url { get; set; } = ""; // e.g. "Instagram"
 }
 
 /// <summary>
@@ -78,6 +81,7 @@ public class Stall
 
     // ----- Today's post -----
     public DateTime PostedAt { get; set; } = DateTime.Now;
+    public string? DailyMessage { get; set; }
     public List<StallItem> Items { get; set; } = new();
 
     // ----- Edit stall details (photos, payments & links) -----

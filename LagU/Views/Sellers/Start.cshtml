@@ -1,4 +1,1401 @@
-﻿@using LagU
+﻿@model LagU.Models.SellerDashboardViewModel
 @using LagU.Models
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-Start
+@{
+    Layout = null;
+    ViewData["Title"] = "Seller Overview";
+
+    var stall = Model.Stall;
+    var seller = stall.Seller;
+    var items = stall.Items ?? new List<StallItem>();
+
+    int availableCount = items.Count(i => i.Status == ItemStatus.Available);
+    int totalCount = items.Count;
+
+    var hour = DateTime.Now.Hour;
+    string greeting = hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening");
+    string todayLabel = DateTime.Now.ToString("dddd, MMMM d").ToUpper();
+
+    string spotDisplay = string.IsNullOrWhiteSpace(stall.SpotName) ? "Location not set" : stall.SpotName;
+    string locationSummary = string.IsNullOrWhiteSpace(stall.LocationNote)
+        ? spotDisplay
+        : $"{spotDisplay}, {stall.LocationNote}";
+
+    string hoursSummary = (stall.OpensAt.HasValue && stall.ClosesAt.HasValue)
+        ? $"{stall.OpensAt.Value.ToString("h:mm tt")}–{stall.ClosesAt.Value.ToString("h:mm tt")}"
+        : "Hours not set";
+
+    string closesSummary = stall.ClosesAt.HasValue
+        ? $"Closes at {stall.ClosesAt.Value.ToString("h:mm tt")}"
+        : "Set closing time";
+
+    int likesDelta = stall.LikesToday - stall.LikesYesterday;
+    string deltaText = likesDelta >= 0 ? $"+{likesDelta} since yesterday" : $"{likesDelta} since yesterday";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LagU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --maroon: #6E1E2A;
+            --maroon-hover: #581620;
+            --maroon-soft: #F7EDED;
+            --gold: #D4AF37;
+            --canvas: #FAF7F5;
+            --card-bg: #FFFFFF;
+            --border: #EAE4E0;
+            --text-dark: #1E1918;
+            --text-muted: #7C7370;
+            --green-banner: #244732;
+            --green-pill-bg: #E6F4EA;
+            --green-pill-text: #1E6E3D;
+            --amber-pill-bg: #FEF3D6;
+            --amber-pill-text: #9A6700;
+            --red-pill-bg: #FDE8E8;
+            --red-pill-text: #B42318;
+            --font-display: 'Nunito', 'DM Sans', system-ui, sans-serif;
+            --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--canvas);
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Sidebar (matched with DailyPost.cshtml) */
+        .sidebar {
+            width: 240px;
+            background-color: #FFFFFF;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 16px;
+            flex-shrink: 0;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: var(--maroon);
+            text-decoration: none;
+            padding: 0 10px;
+            margin-bottom: 28px;
+        }
+
+        .brand-icon {
+            background-color: var(--maroon);
+            color: var(--gold);
+            width: 32px;
+            height: 32px;
+            border-radius: 9px 9px 9px 2px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #4E4644;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+            .nav-link:hover {
+                background-color: #F6F1EE;
+                color: var(--text-dark);
+            }
+
+            .nav-link.active {
+                background-color: var(--maroon-soft);
+                color: var(--maroon);
+                font-weight: 600;
+            }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-badge {
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 700;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+        }
+
+        .nav-dot {
+            background-color: #DC2626;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+        }
+
+        .profile-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--text-dark);
+            transition: background 0.15s;
+        }
+
+            .profile-chip:hover {
+                background-color: #F6F1EE;
+            }
+
+        .profile-chip-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background-color: var(--maroon-soft);
+            color: var(--maroon);
+            font-weight: 700;
+            font-size: 0.78rem;
+            display: grid;
+            place-items: center;
+        }
+
+        .profile-meta strong {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+
+        .profile-meta small {
+            display: block;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 32px 44px;
+            max-width: 1240px;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 24px;
+        }
+
+        .date-eyebrow {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .greeting-title {
+            font-family: var(--font-display);
+            font-size: 2.3rem;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            color: var(--text-dark);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .notif-btn {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #FFFFFF;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            color: var(--text-dark);
+        }
+
+        .notif-dot {
+            position: absolute;
+            top: 9px;
+            right: 10px;
+            background: #DC2626;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            border: 2px solid #FFFFFF;
+        }
+
+        .btn-primary {
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .btn-primary:hover {
+                background-color: var(--maroon-hover);
+            }
+
+        /* Status Banner */
+        .status-banner {
+            background-color: var(--green-banner);
+            color: #FFFFFF;
+            border-radius: 18px;
+            padding: 26px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            transition: background-color 0.25s ease;
+        }
+
+            .status-banner.is-closed {
+                background-color: #3D3534;
+            }
+
+        .status-eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            opacity: 0.85;
+            margin-bottom: 6px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #6EE7B7;
+        }
+
+        .status-banner.is-closed .live-dot {
+            background-color: #FCA5A5;
+        }
+
+        .status-banner h2 {
+            font-family: var(--font-display);
+            font-size: 1.9rem;
+            font-weight: 400;
+            margin-bottom: 6px;
+        }
+
+        .status-banner p {
+            font-size: 0.88rem;
+            opacity: 0.85;
+        }
+
+        /* Toggle Switch */
+        .toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 16px 8px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            color: #FFFFFF;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .toggle-track {
+            width: 42px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 999px;
+            position: relative;
+            transition: background 0.2s;
+        }
+
+        .toggle-knob {
+            width: 18px;
+            height: 18px;
+            background: #FFFFFF;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle-pill.active .toggle-track {
+            background: rgba(255, 255, 255, 0.45);
+        }
+
+        .toggle-pill.active .toggle-knob {
+            transform: translateX(18px);
+        }
+
+        /* KPI Stats Row */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 22px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .stat-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .stat-icon.likes {
+                background: #FBE9EB;
+                color: var(--maroon);
+            }
+
+            .stat-icon.comments {
+                background: #E9F5EE;
+                color: #246A43;
+            }
+
+            .stat-icon.items {
+                background: #FDF4E2;
+                color: #A66E14;
+            }
+
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 4px;
+        }
+
+            .stat-value span {
+                font-size: 1rem;
+                font-weight: 500;
+                color: var(--text-muted);
+            }
+
+        .stat-sub {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        /* Bottom Grid */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+            .panel-header h3 {
+                font-size: 1.05rem;
+                font-weight: 700;
+                margin-bottom: 2px;
+            }
+
+            .panel-header p {
+                font-size: 0.8rem;
+                color: var(--text-muted);
+            }
+
+        .btn-outline-maroon {
+            background: var(--maroon-soft);
+            color: var(--maroon);
+            border: none;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .btn-outline-maroon:hover {
+                background: #EEDCDC;
+            }
+
+        /* Item Rows */
+        
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-top: 1px solid #F2ECE8;
+            gap: 12px;
+        }
+
+            .item-row:first-child {
+                border-top: none;
+                padding-top: 4px;
+            }
+
+        .item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .item-thumb {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #F4EFEA;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            color: var(--maroon);
+            flex-shrink: 0;
+        }
+
+        .item-info strong {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .item-info span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .status-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-btn {
+            border: none;
+            background: #F5F2F0;
+            color: #6B625F;
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+            .pill-btn:hover {
+                background: #EAE4E0;
+            }
+
+            .pill-btn.active[data-status="Available"] {
+                background: var(--green-pill-bg);
+                color: var(--green-pill-text);
+            }
+
+            .pill-btn.active[data-status="LowStock"] {
+                background: var(--amber-pill-bg);
+                color: var(--amber-pill-text);
+            }
+
+            .pill-btn.active[data-status="SoldOut"] {
+                background: var(--red-pill-bg);
+                color: var(--red-pill-text);
+            }
+
+        .edit-item-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+        }
+
+            .edit-item-btn:hover {
+                background: #F5F2F0;
+                color: var(--text-dark);
+            }
+
+        /* Quick Actions */
+        .quick-action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .quick-action-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #FFFFFF;
+            text-align: left;
+            text-decoration: none;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+            .quick-action-btn:hover {
+                border-color: var(--maroon);
+                background: #FDFBFA;
+            }
+
+        .qa-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .qa-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #F6F1EE;
+            color: var(--maroon);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .qa-text strong {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .qa-text small {
+            display: block;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .seller-tip {
+            background: #FDF7EE;
+            border: 1px solid #F3E5CE;
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+
+            .seller-tip strong {
+                display: block;
+                font-size: 0.8rem;
+                color: #8C5A12;
+                margin-bottom: 4px;
+            }
+
+            .seller-tip p {
+                font-size: 0.78rem;
+                line-height: 1.45;
+                color: #7A5C32;
+            }
+
+        /* Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 18, 17, 0.45);
+            z-index: 100;
+            place-items: center;
+            padding: 20px;
+        }
+
+            .modal-backdrop.open {
+                display: grid;
+            }
+
+        .modal-box {
+            background: #FFFFFF;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 420px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+        }
+
+            .modal-box h4 {
+                font-size: 1.15rem;
+                margin-bottom: 16px;
+            }
+
+        .modal-field {
+            margin-bottom: 14px;
+        }
+
+            .modal-field label {
+                display: block;
+                font-size: 0.8rem;
+                font-weight: 600;
+                margin-bottom: 6px;
+            }
+
+            .modal-field input, .modal-field select {
+                width: 100%;
+                padding: 10px 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 0.9rem;
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .btn-cancel {
+            background: #F4F0ED;
+            color: var(--text-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        @@media (max-width: 980px) {
+            .stats-grid, .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+        }
+
+        .btn-delete {
+            background: #FDE8E8;
+            color: #B42318;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: auto;
+            transition: background 0.15s;
+        }
+
+            .btn-delete:hover {
+                background: #FBD5D5;
+            }
+
+        .sidebar-footer {
+            position: relative;
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+        }
+
+        .profile-chip {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            text-align: left;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .profile-chip:hover,
+            .profile-chip.open {
+                background-color: #F6F1EE;
+            }
+
+        .account-popover {
+            display: none;
+            position: absolute;
+            bottom: calc(100% - 6px);
+            left: 0;
+            right: 0;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 10px 25px rgba(30, 25, 24, 0.12);
+            z-index: 50;
+        }
+
+            .account-popover.open {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+        .account-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-dark);
+            text-decoration: none;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .account-menu-item:hover {
+                background-color: #F6F1EE;
+            }
+
+            .account-menu-item.logout {
+                color: #B42318;
+                font-weight: 600;
+            }
+
+                .account-menu-item.logout:hover {
+                    background-color: #FDE8E8;
+                }
+    </style>
+</head>
+<body>
+    @Html.AntiForgeryToken()
+
+    <!-- Left Sidebar (matched with DailyPost.cshtml) -->
+    <aside class="sidebar">
+        <div>
+            <a asp-controller="Stalls" asp-action="OpenToday" class="brand-logo">
+                <span class="brand-icon">L</span>
+                <span>LagU</span>
+            </a>
+
+            <ul class="nav-list">
+                <li>
+                    <a asp-controller="Sellers" asp-action="Start" class="nav-link active">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                            </svg>
+                            Overview
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="DailyPost" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                            </svg>
+                            Daily post
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="MyStall" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                            </svg>
+                            My stall
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="Comments" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            Comments
+                        </span>
+                        @if ((Model?.CommentsBadge ?? 0) > 0)
+                        {
+                            <span class="nav-badge">@Model!.CommentsBadge</span>
+                        }
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="Messages" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                            Messages
+                        </span>
+                        @if ((Model?.MessagesBadge ?? 0) > 0)
+                        {
+                            <span class="nav-dot"></span>
+                        }
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div id="accountPopover" class="account-popover">
+                <a asp-controller="Stalls" asp-action="OpenToday" class="account-menu-item">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                    <span>View public feed</span>
+                </a>
+
+                <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="account-menu-item logout">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Log out</span>
+                    </button>
+                </form>
+            </div>
+
+            <button type="button" id="accountChipBtn" class="profile-chip" onclick="toggleAccountMenu(event)">
+                <div class="profile-chip-left">
+                    <div class="avatar-circle">@(!string.IsNullOrEmpty(seller.Initials) ? seller.Initials : "MS")</div>
+                    <div class="profile-meta">
+                        <strong>@(!string.IsNullOrEmpty(seller.FullName) ? seller.FullName : "Mika Santos")</strong>
+                        <small>@(!string.IsNullOrEmpty(stall.Name) ? stall.Name : "Bowl & Bloom")</small>
+                    </div>
+                </div>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="main-content">
+        <header class="top-header">
+            <div>
+                <div class="date-eyebrow">@todayLabel</div>
+                <h1 class="greeting-title">@greeting, @seller.FirstName.</h1>
+            </div>
+
+            <div class="header-actions">
+                <button type="button" class="notif-btn" title="Notifications">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    @if ((Model?.NotificationCount ?? 0) > 0)
+                    {
+                        <span class="notif-dot"></span>
+                    }
+                </button>
+
+                <a asp-controller="Sellers" asp-action="DailyPost" class="btn-primary">
+                    <span>+</span> New daily post
+                </a>
+            </div>
+        </header>
+
+        <!-- Open Today Toggle Banner -->
+        <section id="statusBanner" class="status-banner @(stall.IsOpen ? "" : "is-closed")">
+            <div>
+                <div class="status-eyebrow">
+                    <span class="live-dot"></span>
+                    <span>YOUR STALL IS</span>
+                </div>
+                <h2 id="bannerStatusTitle">@(stall.IsOpen ? "Open today" : "Closed today")</h2>
+                <p id="bannerSubtext">@hoursSummary · @locationSummary</p>
+            </div>
+
+            <button type="button" id="openToggleBtn" class="toggle-pill @(stall.IsOpen ? "active" : "")" onclick="toggleStallOpen()">
+                <span class="toggle-track">
+                    <span class="toggle-knob"></span>
+                </span>
+                <span id="toggleLabel">@(stall.IsOpen ? "Open" : "Closed")</span>
+            </button>
+        </section>
+
+        <!-- Dynamic Counters Row -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon likes">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-label">LIKES TODAY</div>
+                    <div class="stat-value" id="likesCount">@stall.LikesToday</div>
+                    <div class="stat-sub" id="likesDelta">@deltaText</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon comments">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-label">NEW COMMENTS</div>
+                    <div class="stat-value" id="commentsCount">@stall.CommentsToday</div>
+                    <div class="stat-sub">@stall.UnansweredComments need a reply</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon items">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-label">ITEMS AVAILABLE</div>
+                    <div class="stat-value">
+                        <span id="availableItemsCount" style="font-size:1.75rem; font-weight:700; color:var(--text-dark);">@availableCount</span><span id="totalItemsCount">/@totalCount</span>
+                    </div>
+                    <div class="stat-sub" id="itemsUpdatedText">Updated just now</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Grid: Today's Items + Quick Actions -->
+        <section class="bottom-grid">
+            <!-- Today's Items -->
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <h3>Today's items</h3>
+                        <p>Tap a status to update it instantly</p>
+                    </div>
+                    <button type="button" class="btn-outline-maroon" onclick="openAddItemModal()">+ Add item</button>
+                </div>
+
+                <div class="item-list" id="itemList">
+                    @if (!items.Any())
+                    {
+                        <p style="font-size:0.86rem; color:var(--text-muted); padding: 16px 0;">
+                            No items added yet. Click <strong>+ Add item</strong> to list what you're selling today.
+                        </p>
+                    }
+                    else
+                    {
+                        @foreach (var item in items)
+                        {
+                            <div class="item-row" data-item-id="@item.Id">
+                                <div class="item-left">
+                                    @if (!string.IsNullOrWhiteSpace(stall.CoverImage))
+                                    {
+                                        <img src="@stall.CoverImage" alt="@item.Name" class="item-thumb" />
+                                    }
+                                    else
+                                    {
+                                        <div class="item-thumb">@item.Name.Substring(0, 1).ToUpper()</div>
+                                    }
+                                    <div class="item-info">
+                                        <strong>@item.Name</strong>
+                                        <span>&#8369;@item.Price.ToString("0")</span>
+                                    </div>
+                                </div>
+
+                                <div class="status-pills">
+                                    <button type="button"
+                                            class="pill-btn @(item.Status == ItemStatus.Available ? "active" : "")"
+                                            data-status="Available"
+                                            onclick="updateItemStatus(@item.Id, 'Available', this)">
+                                        Available
+                                    </button>
+                                    <button type="button"
+                                            class="pill-btn @(item.Status == ItemStatus.LowStock ? "active" : "")"
+                                            data-status="LowStock"
+                                            onclick="updateItemStatus(@item.Id, 'LowStock', this)">
+                                        Low stock
+                                    </button>
+                                    <button type="button"
+                                            class="pill-btn @(item.Status == ItemStatus.SoldOut ? "active" : "")"
+                                            data-status="SoldOut"
+                                            onclick="updateItemStatus(@item.Id, 'SoldOut', this)">
+                                        Sold out
+                                    </button>
+
+                                    <button type="button"
+                                            class="edit-item-btn"
+                                            title="Edit item"
+                                            onclick="openEditItemModal(@item.Id, '@item.Name.Replace("'", "\\'")', @item.Price)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <h3>Quick actions</h3>
+                        <p>Keep today's post accurate</p>
+                    </div>
+                </div>
+
+                <div class="quick-action-list">
+                    <button type="button" class="quick-action-btn" onclick="openModal('locationModal')">
+                        <span class="qa-left">
+                            <span class="qa-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                            </span>
+                            <span class="qa-text">
+                                <strong>Update location</strong>
+                                <small id="qaLocationSub">Currently at @spotDisplay</small>
+                            </span>
+                        </span>
+                        <span style="color:var(--text-muted);">&#8250;</span>
+                    </button>
+
+                    <button type="button" class="quick-action-btn" onclick="openModal('hoursModal')">
+                        <span class="qa-left">
+                            <span class="qa-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                            </span>
+                            <span class="qa-text">
+                                <strong>Change opening hours</strong>
+                                <small id="qaHoursSub">@closesSummary</small>
+                            </span>
+                        </span>
+                        <span style="color:var(--text-muted);">&#8250;</span>
+                    </button>
+
+                    <a asp-controller="Sellers" asp-action="MyStall" class="quick-action-btn">
+                        <span class="qa-left">
+                            <span class="qa-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                </svg>
+                            </span>
+                            <span class="qa-text">
+                                <strong>Edit stall details</strong>
+                                <small>Photos, payments &amp; links</small>
+                            </span>
+                        </span>
+                        <span style="color:var(--text-muted);">&#8250;</span>
+                    </a>
+                </div>
+
+                <div class="seller-tip">
+                    <strong>Seller tip</strong>
+                    <p>Update stock throughout the day so buyers know what's worth walking over for.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Add / Edit Item Modal -->
+    <div id="itemModal" class="modal-backdrop">
+        <div class="modal-box">
+            <h4 id="itemModalTitle">Add item</h4>
+            <form asp-controller="Sellers" asp-action="SaveItem" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="modalItemId" value="0" />
+                <div class="modal-field">
+                    <label>Item name</label>
+                    <input type="text" name="name" id="modalItemName" placeholder="e.g. Korean Chicken Bowl" required />
+                </div>
+                <div class="modal-field">
+                    <label>Price (&#8369;)</label>
+                    <input type="number" step="0.01" min="0" name="price" id="modalItemPrice" placeholder="95" required />
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="modalDeleteBtn" class="btn-delete" style="display:none;" onclick="submitDeleteItem()">Delete</button>
+                    <button type="button" class="btn-cancel" onclick="closeModal('itemModal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save item</button>
+                </div>
+            </form>
+
+            <!-- Hidden Delete Form -->
+            <form id="deleteItemForm" asp-controller="Sellers" asp-action="DeleteItem" method="post" style="display:none;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteItemId" value="0" />
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Update Location Modal -->
+    <div id="locationModal" class="modal-backdrop">
+        <div class="modal-box">
+            <h4>Update location</h4>
+            <form asp-controller="Sellers" asp-action="UpdateLocation" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-field">
+                    <label>Spot name</label>
+                    <input type="text" name="spotName" value="@stall.SpotName" placeholder="e.g. Spot B3" required />
+                </div>
+                <div class="modal-field">
+                    <label>Landmark / note</label>
+                    <input type="text" name="locationNote" value="@stall.LocationNote" placeholder="e.g. near the Library" />
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('locationModal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save location</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Opening Hours Modal -->
+    <div id="hoursModal" class="modal-backdrop">
+        <div class="modal-box">
+            <h4>Change opening hours</h4>
+            <form asp-controller="Sellers" asp-action="UpdateHours" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-field">
+                    <label>Opens at</label>
+                    <input type="time" name="opensAt" value="@(stall.OpensAt?.ToString("HH:mm"))" required />
+                </div>
+                <div class="modal-field">
+                    <label>Closes at</label>
+                    <input type="time" name="closesAt" value="@(stall.ClosesAt?.ToString("HH:mm"))" required />
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('hoursModal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save hours</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function getAntiForgeryToken() {
+            const input = document.querySelector('input[name="__RequestVerificationToken"]');
+            return input ? input.value : '';
+        }
+
+        // 1. Toggle Open Today Switch
+        async function toggleStallOpen() {
+            const response = await fetch('@Url.Action("ToggleOpen", "Sellers")', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': getAntiForgeryToken()
+                }
+            });
+
+            if (!response.ok) return;
+            const data = await response.json();
+
+            const banner = document.getElementById('statusBanner');
+            const title = document.getElementById('bannerStatusTitle');
+            const btn = document.getElementById('openToggleBtn');
+            const label = document.getElementById('toggleLabel');
+
+            banner.classList.toggle('is-closed', !data.isOpen);
+            btn.classList.toggle('active', data.isOpen);
+            title.textContent = data.isOpen ? 'Open today' : 'Closed today';
+            label.textContent = data.isOpen ? 'Open' : 'Closed';
+        }
+
+        // 2. Tap Item Status Pill (Available / Low stock / Sold out)
+        async function updateItemStatus(itemId, status, clickedBtn) {
+            const response = await fetch('@Url.Action("UpdateItemStatus", "Sellers")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'RequestVerificationToken': getAntiForgeryToken()
+                },
+                body: `itemId=${encodeURIComponent(itemId)}&status=${encodeURIComponent(status)}`
+            });
+
+            if (!response.ok) return;
+            const data = await response.json();
+
+            // Update pill highlight in this row
+            const row = clickedBtn.closest('.status-pills');
+            row.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            clickedBtn.classList.add('active');
+
+            // Update dynamic "Items available" KPI card
+            document.getElementById('availableItemsCount').textContent = data.availableCount;
+            document.getElementById('totalItemsCount').textContent = '/' + data.totalCount;
+            document.getElementById('itemsUpdatedText').textContent = 'Updated just now';
+        }
+
+        // 3. Modals
+        function openModal(id) {
+            document.getElementById(id).classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function openAddItemModal() {
+            document.getElementById('itemModalTitle').textContent = 'Add item';
+            document.getElementById('modalItemId').value = '0';
+            document.getElementById('modalItemName').value = '';
+            document.getElementById('modalItemPrice').value = '';
+            document.getElementById('modalDeleteBtn').style.display = 'none';
+            openModal('itemModal');
+        }
+
+        function openEditItemModal(id, name, price) {
+            document.getElementById('itemModalTitle').textContent = 'Edit item';
+            document.getElementById('modalItemId').value = id;
+            document.getElementById('modalItemName').value = name;
+            document.getElementById('modalItemPrice').value = price;
+            document.getElementById('deleteItemId').value = id;
+            document.getElementById('modalDeleteBtn').style.display = 'inline-block';
+            openModal('itemModal');
+        }
+
+        function submitDeleteItem() {
+            const name = document.getElementById('modalItemName').value || 'this item';
+            if (!confirm(`Delete "${name}" from today's items?`)) return;
+            document.getElementById('deleteItemForm').submit();
+        }
+
+
+        function toggleAccountMenu(event) {
+            event.stopPropagation();
+            document.getElementById('accountPopover').classList.toggle('open');
+            document.getElementById('accountChipBtn').classList.toggle('open');
+        }
+
+        document.addEventListener('click', function (e) {
+            const popover = document.getElementById('accountPopover');
+            const btn = document.getElementById('accountChipBtn');
+            if (popover && btn && !popover.contains(e.target) && !btn.contains(e.target)) {
+                popover.classList.remove('open');
+                btn.classList.remove('open');
+            }
+        });
+    </script>
+</body>
+</html>
