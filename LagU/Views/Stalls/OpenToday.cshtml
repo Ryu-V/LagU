@@ -4,8 +4,12 @@
     Layout = null;
     ViewData["Title"] = "Open today · LagU";
 
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isSeller = User.IsInRole("Seller");
+    var displayName = User.Identity?.Name ?? "Student";
+
     var today = DateTime.Now.ToString("dddd, MMMM d").ToUpper();
-    var categories = new[] { "All", "Food", "Drinks", "Crafts", "Thrift" };
+    var categories = new[] { "All", "Anik-aniks", "Thrift & Apparel", "Crafts & Art", "Entertainment" };
     var budgets = new[]
     {
         (Label: "Any budget", Min: 0, Max: 200),
@@ -17,6 +21,7 @@
     var stalls = (Model ?? Enumerable.Empty<Stall>()).OrderByDescending(s => s.PostedAt).ToList();
     var openCount = stalls.Count(s => s.IsOpen);
     var paymentOptions = stalls.SelectMany(s => s.Payments).Distinct().ToList();
+    bool isLiked = ViewBag.IsLiked is bool b && b;
 }
 
 @functions {
@@ -31,11 +36,12 @@
     <title>@ViewData["Title"]</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@300;400;600;800&display=swap" rel="stylesheet" />
     <style>
         :root {
-            --maroon: #7a1f2e;
-            --maroon-dark: #6a1826;
+            --maroon: #6E1E2A;
+            --maroon-dark: #581620;
+            --gold: #D4AF37;
             --ink: #231a1c;
             --muted: #6b6466;
             --cream: #faf5ea;
@@ -43,15 +49,22 @@
             --green: #1f7a3f;
             --amber: #a8620a;
             --footer: #1f2620;
+            --font-display: 'Nunito', 'DM Sans', system-ui, sans-serif;
+            --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         * {
             box-sizing: border-box;
         }
 
-        body {
+        html, body {
             margin: 0;
-            font-family: "DM Sans", system-ui, sans-serif;
+            padding: 0;
+            width: 100%;
+        }
+
+        body {
+            font-family: var(--font-sans);
             color: var(--ink);
             background: var(--cream);
         }
@@ -71,24 +84,18 @@
             outline-offset: 2px;
         }
 
-        /* ---------- Header / footer: copied from Index ---------- */
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-        }
-
         .lagu {
-            --maroon: #741B2C;
-            --gold: #D3A62C;
+            --maroon: #6E1E2A;
+            --maroon-dark: #581620;
+            --gold: #D4AF37;
             --cream: #FBF7ED;
             --sand: #F4E7B8;
             --line: #E8DFCF;
-            --ink: #261C1E;
-            --muted: #716568;
+            --ink: #231a1c;
+            --muted: #6b6466;
             --green: #27864D;
             --blush: #FFF0EB;
-            font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            font-family: var(--font-sans);
             color: var(--ink);
             background: #fff;
             line-height: 1.4;
@@ -125,6 +132,7 @@
             padding: 0 clamp(20px, 5.8vw, 120px);
         }
 
+        /* ---------- Header (Exact match with Index.cshtml) ---------- */
         .lagu-header {
             height: 72px;
             background: #fff;
@@ -145,22 +153,23 @@
         .brand {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 10px;
             color: var(--maroon);
-            font-weight: 700;
-            font-size: 26px;
-            letter-spacing: -.5px;
+            font-family: var(--font-sans);
+            font-weight: 800;
+            font-size: 1.35rem;
+            letter-spacing: -0.02em;
         }
 
         .brand-mark {
-            width: 27px;
-            height: 27px;
+            width: 32px;
+            height: 32px;
             background: var(--maroon);
-            border-radius: 8px 8px 8px 2px;
+            border-radius: 9px 9px 9px 2px;
             color: var(--gold);
             display: grid;
             place-items: center;
-            font-size: 15px;
+            font-size: 1rem;
             font-weight: 800;
             letter-spacing: 0;
         }
@@ -173,10 +182,7 @@
             color: #666;
         }
 
-            .nav a:hover {
-                color: var(--maroon);
-            }
-
+            .nav a:hover,
             .nav a.active {
                 color: var(--maroon);
             }
@@ -221,6 +227,64 @@
             color: var(--ink);
         }
 
+            .login:hover {
+                color: var(--maroon);
+            }
+
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 13px 5px 6px;
+            border-radius: 999px;
+            background: #FBF7ED;
+            border: 1px solid var(--line);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink);
+            transition: border-color .15s, background .15s;
+        }
+
+            .user-pill:hover {
+                border-color: var(--maroon);
+                background: #fff;
+            }
+
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--maroon);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .logout-form {
+            margin: 0;
+        }
+
+        .btn-logout {
+            background: none;
+            border: 1px solid var(--line);
+            color: var(--muted);
+            height: 40px;
+            padding: 0 15px;
+            border-radius: 12px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color .15s, color .15s;
+        }
+
+            .btn-logout:hover {
+                border-color: var(--maroon);
+                color: var(--maroon);
+            }
+
         .btn {
             display: inline-flex;
             align-items: center;
@@ -232,7 +296,7 @@
             font-weight: 600;
             font-size: 16px;
             cursor: pointer;
-            transition: transform .15s, box-shadow .15s;
+            transition: transform .15s, box-shadow .15s, background-color .15s;
         }
 
             .btn:hover {
@@ -242,8 +306,12 @@
         .btn-primary {
             background: var(--maroon);
             color: #fff;
-            box-shadow: 0 6px 14px rgba(116, 27, 44, .22);
+            box-shadow: 0 6px 14px rgba(110, 30, 42, .22);
         }
+
+            .btn-primary:hover {
+                background: var(--maroon-dark);
+            }
 
         .btn-sm {
             height: 40px;
@@ -306,7 +374,6 @@
             background: #FBF7ED;
         }
 
-        /* Page */
         .page {
             max-width: 1760px;
             margin: 0 auto;
@@ -348,8 +415,9 @@
             }
 
         h1 {
+            font-family: var(--font-display);
             font-size: 64px;
-            font-weight: 500;
+            font-weight: 400;
             letter-spacing: -.02em;
             margin: 14px 0 8px;
             line-height: 1.1;
@@ -383,7 +451,12 @@
             font-size: 20px;
             font-weight: 500;
             color: var(--ink);
+            transition: background .15s, color .15s, border-color .15s;
         }
+
+            .chip:hover {
+                border-color: #cfc6b3;
+            }
 
             .chip.active {
                 background: var(--ink);
@@ -419,8 +492,9 @@
         }
 
             .section-head h2 {
+                font-family: var(--font-display);
                 font-size: 38px;
-                font-weight: 500;
+                font-weight: 400;
                 margin: 0;
                 display: flex;
                 align-items: center;
@@ -446,12 +520,23 @@
             margin: 4px 0 24px;
         }
 
+        .sortsel {
+            border: 0;
+            background: transparent;
+            font: inherit;
+            font-size: 20px;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 0;
+        }
+
         /* Cards */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            grid-auto-rows: 1fr;
             gap: 28px;
-            align-items: start;
+            align-items: stretch;
         }
 
         .card {
@@ -460,12 +545,34 @@
             border-radius: 26px;
             overflow: hidden;
             box-shadow: 0 2px 6px rgba(0,0,0,.05);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
         }
+
+            .card[hidden],
+            .empty[hidden] {
+                display: none !important;
+            }
 
         .photo {
             position: relative;
             height: 290px;
-            background: #c8643c center/cover no-repeat;
+            background: var(--accent, #c8643c) center/cover no-repeat;
+        }
+
+            .photo.no-cover {
+                display: grid;
+                place-items: center;
+            }
+
+        .initial {
+            font-family: var(--font-display);
+            font-size: 120px;
+            font-weight: 700;
+            color: rgba(255,255,255,.35);
+            line-height: 1;
+            user-select: none;
         }
 
         .status {
@@ -513,10 +620,23 @@
             border: 0;
             display: grid;
             place-items: center;
+            transition: transform .15s, background .15s;
         }
+
+            .fav:hover {
+                transform: scale(1.06);
+            }
+
+            .fav.liked svg {
+                fill: #DC2626;
+                stroke: #DC2626;
+            }
 
         .body {
             padding: 28px 26px 22px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
         }
 
         .cat {
@@ -534,24 +654,20 @@
         }
 
             .title-row h3 {
+                font-family: var(--font-display);
                 margin: 0;
                 font-size: 34px;
-                font-weight: 500;
+                font-weight: 600;
             }
-
-        .menu {
-            background: none;
-            border: 0;
-            font-size: 28px;
-            letter-spacing: 2px;
-            line-height: 1;
-            padding: 4px;
-        }
 
         .owner {
             color: var(--muted);
             font-size: 19px;
             margin: 4px 0 24px;
+        }
+
+        .title-row + .loc {
+            margin-top: 18px;
         }
 
         .loc {
@@ -628,21 +744,56 @@
                     background: var(--amber);
                 }
 
+            .tag.sold {
+                background: #fde7e7;
+                color: #b3261e;
+            }
+
+                .tag.sold::before {
+                    background: #b3261e;
+                }
+
+        .item.soldout .price {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        .card .grow {
+            flex: 1;
+            min-height: 8px;
+        }
+
         .card-foot {
             border-top: 1px solid var(--line);
             padding-top: 22px;
             display: flex;
             align-items: center;
-            gap: 22px;
+            gap: 18px;
             font-weight: 600;
-            font-size: 20px;
+            font-size: 19px;
         }
 
         .stat {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
+            background: none;
+            border: 0;
+            padding: 4px 6px;
+            border-radius: 8px;
+            color: var(--ink);
+            transition: background .15s, color .15s;
         }
+
+            .stat:hover {
+                background: #F6F1EE;
+                color: var(--maroon);
+            }
+
+            .stat.liked svg {
+                fill: #DC2626;
+                stroke: #DC2626;
+            }
 
         .view {
             margin-left: auto;
@@ -650,80 +801,6 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-        }
-
-        @@media (max-width: 1000px) {
-            .nav, .search {
-                display: none;
-            }
-        }
-
-        @@media (max-width: 900px) {
-            .page {
-                padding: 36px 20px 60px;
-            }
-
-            h1 {
-                font-size: 42px;
-            }
-        }
-
-        @@media (max-width: 760px) {
-            .foot-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    
-        /* ---------- Interactive filters, panel, seller cards ---------- */
-        button {
-            font-family: inherit;
-        }
-
-        .chip {
-            transition: background .15s, color .15s, border-color .15s;
-        }
-
-            .chip:hover {
-                border-color: #cfc6b3;
-            }
-
-            .chip.active:hover {
-                border-color: var(--ink);
-            }
-
-        .sortsel {
-            border: 0;
-            background: transparent;
-            font: inherit;
-            font-size: 20px;
-            color: var(--muted);
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .card[hidden] {
-            display: none;
-        }
-
-        .photo {
-            background-color: var(--accent, #c8643c);
-        }
-
-            .photo.no-cover {
-                display: grid;
-                place-items: center;
-            }
-
-        .initial {
-            font-size: 120px;
-            font-weight: 700;
-            color: rgba(255,255,255,.35);
-            line-height: 1;
-            user-select: none;
-        }
-
-        .title-row + .loc {
-            margin-top: 18px;
         }
 
         .empty {
@@ -741,6 +818,7 @@
                 margin-top: 16px;
             }
 
+        /* Filter Panel */
         .overlay {
             position: fixed;
             inset: 0;
@@ -763,6 +841,8 @@
             width: clamp(380px, 50vw, 640px);
             max-width: 100%;
             height: 100%;
+            max-height: 100dvh;
+            overflow: hidden;
             background: rgba(255,255,255,.94);
             backdrop-filter: blur(14px);
             display: flex;
@@ -781,6 +861,7 @@
             justify-content: space-between;
             align-items: flex-start;
             padding: 30px 30px 18px;
+            flex: none;
         }
 
         .panel-eyebrow {
@@ -790,6 +871,7 @@
         }
 
         .panel-head h2 {
+            font-family: var(--font-display);
             font-size: 30px;
             font-weight: 500;
             letter-spacing: -.01em;
@@ -809,7 +891,10 @@
 
         .panel-body {
             flex: 1;
+            min-height: 0;
             overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
             padding: 8px 30px 24px;
         }
 
@@ -898,6 +983,7 @@
             gap: 16px;
             padding: 18px 30px 28px;
             border-top: 1px solid var(--line);
+            flex: none;
         }
 
         .linkbtn {
@@ -914,6 +1000,28 @@
             border: 0;
         }
 
+        @@media (max-width: 1000px) {
+            .nav, .search {
+                display: none;
+            }
+        }
+
+        @@media (max-width: 900px) {
+            .page {
+                padding: 36px 20px 60px;
+            }
+
+            h1 {
+                font-size: 42px;
+            }
+        }
+
+        @@media (max-width: 760px) {
+            .foot-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         @@media (max-width: 700px) {
             .panel {
                 width: 100%;
@@ -923,73 +1031,14 @@
                 font-size: 17px;
             }
         }
-
-        @@media (prefers-reduced-motion: reduce) {
-            .overlay, .panel {
-                transition: none;
-            }
-        }
-
-        .tag.sold {
-            background: #fde7e7;
-            color: #b3261e;
-        }
-
-            .tag.sold::before {
-                background: #b3261e;
-            }
-
-        .item.soldout .price {
-            text-decoration: line-through;
-            color: var(--muted);
-        }
-        /* ---------- Equal-size stall cards + scrollable filter panel ---------- */
-        .grid {
-            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-            grid-auto-rows: 1fr;
-            align-items: stretch;
-        }
-
-        .card {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-        }
-
-            .card .body {
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-            }
-
-            .card .grow {
-                flex: 1;
-                min-height: 8px;
-            }
-
-        .panel {
-            height: 100%;
-            max-height: 100dvh;
-            overflow: hidden;
-        }
-
-        .panel-head, .panel-foot {
-            flex: none;
-        }
-
-        .panel-body {
-            min-height: 0;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            -webkit-overflow-scrolling: touch;
-        }
     </style>
 </head>
 <body>
+    @Html.AntiForgeryToken()
 
     <div class="lagu">
 
-        @* Same header as the landing page *@
+        <!-- ================= HEADER (Exact match with Index.cshtml) ================= -->
         <header class="lagu-header">
             <div class="inner">
                 <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">L</span>LagU</a>
@@ -1001,10 +1050,25 @@
                 <div class="header-right">
                     <form class="search" method="get" asp-controller="Stalls" asp-action="OpenToday" role="search">
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="6" cy="6" r="4.7" /><path d="M9.5 10.2l2.7 2.7" /></svg>
-                        <input type="search" name="q" placeholder="Search stalls or items" aria-label="Search stalls or items">
+                        <input type="search" name="q" value="@Context.Request.Query["q"]" placeholder="Search stalls or items" aria-label="Search stalls or items">
                     </form>
-                    <a class="login" asp-controller="Account" asp-action="Login">Log in</a>
-                    <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Sign up</a>
+
+                    @if (isAuthenticated)
+                    {
+                        <a class="user-pill" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")" title="Your account">
+                            <span class="user-avatar">@displayName.Substring(0, 1).ToUpperInvariant()</span>
+                            <span>@displayName</span>
+                        </a>
+                        <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn-logout">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="login" asp-controller="Account" asp-action="Login">Log in</a>
+                        <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Sign up</a>
+                    }
                 </div>
             </div>
         </header>
@@ -1054,6 +1118,7 @@
                         var shown = s.Items.Take(Math.Max(0, s.MaxItemsShown)).ToList();
                         var statusText = s.PublicStatus;
                         <article class="card"
+                                 data-stall-id="@s.Id"
                                  data-category="@s.Category"
                                  data-open="@(s.IsOpen ? "true" : "false")"
                                  data-prices="@string.Join(",", s.Items.Select(i => i.Price))"
@@ -1067,7 +1132,7 @@
                                     <span class="initial" aria-hidden="true">@s.Name[0]</span>
                                 }
                                 <span class="status @(s.IsOpen ? "open" : "")">@statusText</span>
-                                <button class="fav" type="button" aria-label="Save @s.Name">
+                                <button class="fav" type="button" data-like-btn aria-label="Like @s.Name" onclick="toggleStallLike(@s.Id, this)">
                                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20Z" /></svg>
                                 </button>
                             </div>
@@ -1075,7 +1140,6 @@
                                 <div class="cat">@s.Category</div>
                                 <div class="title-row">
                                     <h3>@s.Name</h3>
-                                    <button class="menu" type="button" aria-label="More options">•••</button>
                                 </div>
                                 @if (s.ShowOwner)
                                 {
@@ -1115,14 +1179,17 @@
 
                                 <div class="grow"></div>
                                 <div class="card-foot">
-                                    <span class="stat">
-                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20Z" /></svg>
-                                        @s.LikesToday
-                                    </span>
-                                    <span class="stat">
-                                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 19l1.5-3.5A8 8 0 1 1 9 18Z" /></svg>
-                                        @s.CommentsToday
-                                    </span>
+                                    <button type="button" class="stat" data-like-stat onclick="toggleStallLike(@s.Id, this)" title="Like @s.Name">
+                                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20Z" /></svg>
+                                        <span data-like-count>@s.LikesToday</span>
+                                    </button>
+                                    <a class="stat" asp-controller="Stalls" asp-action="Details" asp-route-id="@s.Id" asp-fragment="comments" title="Comments">
+                                        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 19l1.5-3.5A8 8 0 1 1 9 18Z" /></svg>
+                                        <span>@s.CommentsToday</span>
+                                    </a>
+                                    <a class="stat" asp-controller="Stalls" asp-action="Messages" asp-route-id="@s.Id" title="Message seller">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                                    </a>
                                     <a class="view" asp-controller="Stalls" asp-action="Details" asp-route-id="@s.Id">
                                         View stall
                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -1236,6 +1303,33 @@
     </div>
 
     <script>
+        async function toggleStallLike(stallId, triggerEl) {
+            const card = triggerEl.closest('.card');
+            const topFavBtn = card.querySelector('[data-like-btn]');
+            const footStatBtn = card.querySelector('[data-like-stat]');
+            const countSpan = card.querySelector('[data-like-count]');
+            const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+
+            const willLike = !topFavBtn.classList.contains('liked');
+            topFavBtn.classList.toggle('liked', willLike);
+            footStatBtn.classList.toggle('liked', willLike);
+
+            const response = await fetch('@Url.Action("ToggleLike", "Stalls")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'RequestVerificationToken': tokenInput ? tokenInput.value : ''
+                },
+                body: `stallId=${encodeURIComponent(stallId)}&liked=${encodeURIComponent(willLike)}`
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                countSpan.textContent = data.likesToday;
+                card.dataset.likes = data.likesToday;
+            }
+        }
+
         (function () {
             var MAXB = 200;
             var state = { cat: 'All', min: 0, max: MAXB, pay: [], sort: 'newest' };
@@ -1302,7 +1396,6 @@
 
             function reset() { state.cat = 'All'; state.min = 0; state.max = MAXB; state.pay = []; state.sort = 'newest'; render(); }
 
-            /* Chips: category + budget (tap again to clear) */
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-cat]');
                 if (t) { state.cat = (t.dataset.cat === state.cat) ? 'All' : t.dataset.cat; render(); return; }
@@ -1315,7 +1408,6 @@
                 }
             });
 
-            /* Panel controls */
             document.getElementById('minRange').addEventListener('input', function (e) {
                 state.min = +e.target.value; if (state.min > state.max) state.max = state.min; render();
             });
@@ -1333,7 +1425,6 @@
             document.getElementById('resetFilters').addEventListener('click', reset);
             document.getElementById('clearFilters').addEventListener('click', reset);
 
-            /* Open / close the panel */
             function openPanel() {
                 lastFocus = document.activeElement;
                 overlay.classList.add('open');
@@ -1350,7 +1441,7 @@
             openBtn.addEventListener('click', openPanel);
             closeBtn.addEventListener('click', closePanel);
             document.getElementById('applyFilters').addEventListener('click', closePanel);
-            overlay.addEventListener('click', function (e) { if (e.target === overlay) closePanel(); });   // click outside the panel
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) closePanel(); });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) closePanel(); });
 
             render();

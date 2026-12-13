@@ -13,6 +13,9 @@ namespace LagU.Data
         public DbSet<Stall> Stalls { get; set; }
         public DbSet<StallItem> StallItems { get; set; }
         public DbSet<StallLink> StallLinks { get; set; }
+        public DbSet<StallLike> StallLikes { get; set; }
+        public DbSet<StallComment> StallComments { get; set; }
+        public DbSet<StallMessage> StallMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -30,6 +33,10 @@ namespace LagU.Data
             modelBuilder.Entity<Stall>().Ignore(s => s.ItemsAvailable);
             modelBuilder.Entity<Stall>().Ignore(s => s.ItemsTotal);
             modelBuilder.Entity<Stall>().Ignore(s => s.LikesDelta);
+
+            modelBuilder.Entity<StallLike>()
+                .HasIndex(l => new { l.StallId, l.UserId })
+                .IsUnique();
         }
     }
 }

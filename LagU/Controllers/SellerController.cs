@@ -1,9 +1,11 @@
-﻿using System.Security.Claims;
+﻿using LagU.Data;
+using LagU.Models;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using LagU.Data;
-using LagU.Models;
+using System.Security.Claims;
 
 namespace LagU.Controllers
 {
@@ -37,29 +39,57 @@ namespace LagU.Controllers
             if (!int.TryParse(idClaim, out int sellerId))
                 return RedirectToAction("Login", "Account");
 
+            var seller = await _context.Sellers.FindAsync(sellerId);
+            if (seller == null)
+                return RedirectToAction("Login", "Account");
+
+            // 1. Upgrade Buyer -> Seller and refresh cookie claims if they clicked "Sell on LagU"
+            if (seller.Role != "Seller")
+            {
+                seller.Role = "Seller";
+                await _context.SaveChangesAsync();
+
+                var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, seller.Id.ToString()),
+            new Claim(ClaimTypes.Name, seller.FullName),
+            new Claim(ClaimTypes.Email, seller.Email ?? ""),
+            new Claim(ClaimTypes.Role, seller.Role)
+        };
+                var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                await HttpContext.SignInAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme,
+                    new ClaimsPrincipal(identity));
+            }
+
             var stall = await GetCurrentSellerStallAsync();
 
-            // If the seller is logged in but hasn't finished setting up a stall yet,
-            // load their Seller profile into an empty Stall instead of bouncing to Login
+            // 2. If they don't have a Stall row in the DB yet, create and save one now
             if (stall == null)
             {
-                var seller = await _context.Sellers.FindAsync(sellerId);
-                if (seller == null)
-                    return RedirectToAction("Login", "Account");
-
                 stall = new Stall
                 {
                     SellerId = seller.Id,
-                    Seller = seller
+                    Name = $"{seller.FirstName}'s Stall",
+                    Category = "Food",
+                    IsOpen = false,
+                    PostedAt = DateTime.Now
                 };
+                _context.Stalls.Add(stall);
+                await _context.SaveChangesAsync();
+                stall.Seller = seller;
             }
-            //Add a update functionality to it so it depednds on how many message and notifs are
+
+            // 3. Count live unread buyer messages and unanswered comments
+            int unreadMessages = await _context.StallMessages
+                .CountAsync(m => m.StallId == stall.Id && !m.IsFromSeller && !m.IsRead);
+
             var vm = new SellerDashboardViewModel
             {
                 Stall = stall,
-                NotificationCount = 0,
+                NotificationCount = unreadMessages + stall.UnansweredComments,
                 CommentsBadge = stall.UnansweredComments,
-                MessagesBadge = 0
+                MessagesBadge = unreadMessages
             };
 
             return View(vm);

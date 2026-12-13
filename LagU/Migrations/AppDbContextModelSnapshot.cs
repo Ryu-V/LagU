@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212105455_InitialCreate";
+    public override string LastMigrationId => "20261213170802_FixNullsAndForeignKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +36,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("Email")
+                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("FullName")
@@ -137,6 +138,38 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Stalls");
             });
 
+        modelBuilder.Entity("LagU.Models.StallComment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("AuthorName")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("SellerReply")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("StallId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StallId");
+
+                b.ToTable("StallComments");
+            });
+
         modelBuilder.Entity("LagU.Models.StallItem", b =>
             {
                 var id = b.Property<int>("Id")
@@ -155,7 +188,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Price")
                     .HasColumnType("int");
 
-                b.Property<int?>("StallId")
+                b.Property<int>("StallId")
                     .HasColumnType("int");
 
                 b.Property<int>("Status")
@@ -166,6 +199,31 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("StallId");
 
                 b.ToTable("StallItems");
+            });
+
+        modelBuilder.Entity("LagU.Models.StallLike", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("LikedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("StallId")
+                    .HasColumnType("int");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StallId", "UserId")
+                    .IsUnique();
+
+                b.ToTable("StallLikes");
             });
 
         modelBuilder.Entity("LagU.Models.StallLink", b =>
@@ -180,7 +238,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<int?>("StallId")
+                b.Property<int>("StallId")
                     .HasColumnType("int");
 
                 b.Property<string>("Url")
@@ -194,6 +252,44 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("StallLinks");
             });
 
+        modelBuilder.Entity("LagU.Models.StallMessage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int?>("BuyerId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsFromSeller")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsRead")
+                    .HasColumnType("bit");
+
+                b.Property<string>("SenderName")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime>("SentAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("StallId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StallId");
+
+                b.ToTable("StallMessages");
+            });
+
         modelBuilder.Entity("LagU.Models.Stall", b =>
             {
                 b.HasOne("LagU.Models.Seller", "Seller")
@@ -205,25 +301,68 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Seller");
             });
 
+        modelBuilder.Entity("LagU.Models.StallComment", b =>
+            {
+                b.HasOne("LagU.Models.Stall", "Stall")
+                    .WithMany("Comments")
+                    .HasForeignKey("StallId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Stall");
+            });
+
         modelBuilder.Entity("LagU.Models.StallItem", b =>
             {
                 b.HasOne("LagU.Models.Stall", null)
                     .WithMany("Items")
-                    .HasForeignKey("StallId");
+                    .HasForeignKey("StallId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("LagU.Models.StallLike", b =>
+            {
+                b.HasOne("LagU.Models.Stall", "Stall")
+                    .WithMany("Likes")
+                    .HasForeignKey("StallId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Stall");
             });
 
         modelBuilder.Entity("LagU.Models.StallLink", b =>
             {
                 b.HasOne("LagU.Models.Stall", null)
                     .WithMany("Links")
-                    .HasForeignKey("StallId");
+                    .HasForeignKey("StallId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("LagU.Models.StallMessage", b =>
+            {
+                b.HasOne("LagU.Models.Stall", "Stall")
+                    .WithMany("Messages")
+                    .HasForeignKey("StallId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Stall");
             });
 
         modelBuilder.Entity("LagU.Models.Stall", b =>
             {
+                b.Navigation("Comments");
+
                 b.Navigation("Items");
 
+                b.Navigation("Likes");
+
                 b.Navigation("Links");
+
+                b.Navigation("Messages");
             });
 #pragma warning restore 612, 618
     }

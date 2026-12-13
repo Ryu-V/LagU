@@ -1,7 +1,7 @@
 ﻿@model LagU.Models.RegisterModel
 @{
     Layout = null;
-    ViewData["Title"] = "Join Latag";
+    ViewData["Title"] = "Join LagU";
 }
 
 <!DOCTYPE html>
@@ -12,7 +12,7 @@
     <title>@ViewData["Title"] - LagU</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --maroon: #6E1E2A;
@@ -70,18 +70,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 6px;
+            font-weight: 800;
+            font-size: 1rem;
             line-height: 1;
         }
-
-        .brand-icon img {
-            display: block;
-            width: 18px;
-            height: 18px;
-            object-fit: contain;
-            /* Adjust -1px or -2px if your PNG file itself has extra empty space at the top */
-            transform: translateY(-1px);
-            }
 
         .hero-content {
             max-width: 440px;
@@ -180,6 +172,7 @@
             justify-content: center;
             padding: 40px;
             position: relative;
+            overflow-y: auto;
         }
 
         .close-btn {
@@ -225,7 +218,7 @@
         .login-prompt {
             font-size: 0.85rem;
             color: var(--text-muted);
-            margin-bottom: 28px;
+            margin-bottom: 24px;
         }
 
             .login-prompt a {
@@ -239,7 +232,7 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 12px;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
 
         .role-card {
@@ -294,7 +287,7 @@
 
         /* Inputs */
         .form-group {
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
 
             .form-group label {
@@ -305,9 +298,15 @@
                 color: #2B2B2B;
             }
 
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
         .form-control {
             width: 100%;
-            padding: 12px 14px;
+            padding: 11px 14px;
             border: 1px solid var(--border-color);
             border-radius: 8px;
             font-size: 0.9rem;
@@ -330,7 +329,7 @@
             letter-spacing: 0.08em;
             color: var(--text-muted);
             text-transform: uppercase;
-            margin: 26px 0 14px;
+            margin: 22px 0 14px;
         }
 
         .btn-submit {
@@ -343,7 +342,7 @@
             font-size: 0.95rem;
             font-weight: 500;
             cursor: pointer;
-            margin-top: 8px;
+            margin-top: 6px;
             transition: background-color 0.2s;
         }
 
@@ -378,6 +377,11 @@
             .promo-card {
                 display: none;
             }
+
+            .form-row-2 {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
         }
     </style>
 </head>
@@ -385,14 +389,14 @@
 
     <!-- Left Panel -->
     <div class="left-panel">
-        <a href="/" class="brand-logo">
+        <a asp-controller="Home" asp-action="Index" class="brand-logo">
             <span class="brand-icon">L</span>
             <span>LagU</span>
         </a>
 
         <div class="hero-content">
             <span class="badge-pill">Made for campus</span>
-            <h1>Set up your latag.<br />Show up. Sell out.</h1>
+            <h1>Set up your stall.<br />Show up. Sell out.</h1>
             <p>Join your campus marketplace and reach buyers before they even step outside.</p>
 
             <div class="promo-card">
@@ -414,11 +418,11 @@
 
     <!-- Right Panel -->
     <div class="right-panel">
-        <a href="/" class="close-btn" title="Close">&times;</a>
+        <a asp-controller="Home" asp-action="Index" class="close-btn" title="Close">&times;</a>
 
         <div class="form-container">
             <div class="eyebrow">CREATE YOUR ACCOUNT</div>
-            <h2>Join Latag</h2>
+            <h2>Join LagU</h2>
             <p class="login-prompt">
                 Already have an account? <a asp-controller="Account" asp-action="Login">Log in</a>
             </p>
@@ -429,15 +433,15 @@
 
                 <!-- Role Selection -->
                 <div class="role-grid">
-                    <div class="role-card @(Model.Role == "Seller" ? "active" : "")" data-role="Seller" onclick="selectRole('Seller')">
-                        <div class="role-icon">P</div>
+                    <div class="role-card @(Model?.Role != "Buyer" ? "active" : "")" data-role="Seller" onclick="selectRole('Seller')">
+                        <div class="role-icon">₱</div>
                         <div class="role-info">
                             <strong>I want to sell</strong>
                             <small>Post stalls and manage stock</small>
                         </div>
                     </div>
 
-                    <div class="role-card @(Model.Role == "Buyer" ? "active" : "")" data-role="Buyer" onclick="selectRole('Buyer')">
+                    <div class="role-card @(Model?.Role == "Buyer" ? "active" : "")" data-role="Buyer" onclick="selectRole('Buyer')">
                         <div class="role-icon">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -446,52 +450,65 @@
                         </div>
                         <div class="role-info">
                             <strong>Join as a buyer</strong>
-                            <small>Like, comment and follow</small>
+                            <small>Like, comment and message</small>
                         </div>
                     </div>
                 </div>
 
                 <!-- Base Account Fields -->
                 <div class="form-group">
-                    <label asp-for="FullName"></label>
-                    <input asp-for="FullName" class="form-control" placeholder="e.g. Mika Santos" />
+                    <label asp-for="FullName">Full name</label>
+                    <input asp-for="FullName" class="form-control" placeholder="e.g. Mika Santos" required />
                     <span asp-validation-for="FullName" class="validation-msg"></span>
                 </div>
 
                 <div class="form-group">
-                    <label asp-for="Password"></label>
-                    <input asp-for="Password" class="form-control" placeholder="At least 8 characters" />
-                    <span asp-validation-for="Password" class="validation-msg"></span>
+                    <label asp-for="Email">Email address</label>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="e.g. mika.santos@iskolarngbayan.pup.edu.ph" required />
+                    <span asp-validation-for="Email" class="validation-msg"></span>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label asp-for="Password">Password</label>
+                        <input asp-for="Password" type="password" class="form-control" placeholder="At least 8 characters" required />
+                        <span asp-validation-for="Password" class="validation-msg"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="ConfirmPassword">Confirm password</label>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Re-enter password" required />
+                        <span asp-validation-for="ConfirmPassword" class="validation-msg"></span>
+                    </div>
                 </div>
 
                 <!-- Conditional Seller Section -->
-                <div id="sellerFields" style="display: @(Model.Role == "Seller" ? "block" : "none");">
+                <div id="sellerFields" style="display: @(Model?.Role == "Buyer" ? "none" : "block");">
                     <div class="section-divider">YOUR STALL</div>
 
                     <div class="form-group">
-                        <label asp-for="StallName"></label>
+                        <label asp-for="StallName">Stall name</label>
                         <input asp-for="StallName" class="form-control" placeholder="e.g. Bowl & Bloom" />
                         <span asp-validation-for="StallName" class="validation-msg"></span>
                     </div>
 
                     <div class="form-group">
-                        <label asp-for="PrimaryCategory"></label>
+                        <label asp-for="PrimaryCategory">Primary category</label>
                         <select asp-for="PrimaryCategory" class="form-control">
-                            <option value="Food">Food</option>
-                            <option value="Beverages">Beverages</option>
-                            <option value="Thrift & Apparel">Thrift &amp; Apparel</option>
-                            <option value="Crafts & Art">Crafts &amp; Art</option>
-                            <option value="School Supplies">School Supplies</option>
+                            <option value="Anik-aniks">Anik-Aniks</option>
+                            <option value="Crafts & Art">Crafts & Art</option>
+                            <option value="Thrift">Thrift</option>
+                            <option value="Entertainment">Entertainment</option>
                         </select>
                     </div>
                 </div>
 
                 <button type="submit" class="btn-submit" id="submitBtn">
-                    @(Model.Role == "Seller" ? "Continue stall setup →" : "Create buyer account →")
+                    @(Model?.Role == "Buyer" ? "Create buyer account →" : "Continue stall setup →")
                 </button>
 
                 <p class="terms-text">
-                    By continuing, you agree to Latag's community guidelines and terms.
+                    By continuing, you agree to LagU's community guidelines and terms.
                 </p>
             </form>
         </div>
@@ -501,12 +518,10 @@
         function selectRole(role) {
             document.getElementById('roleInput').value = role;
 
-            // Update card active states
             document.querySelectorAll('.role-card').forEach(card => {
                 card.classList.toggle('active', card.dataset.role === role);
             });
 
-            // Toggle seller-specific inputs & button text
             const sellerFields = document.getElementById('sellerFields');
             const submitBtn = document.getElementById('submitBtn');
 

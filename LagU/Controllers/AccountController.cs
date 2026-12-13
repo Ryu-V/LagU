@@ -38,9 +38,12 @@ namespace LagU.Controllers
                 return View(model);
             }
 
+            var identifier = model.Identifier.Trim();
+            var normalizedEmail = identifier.ToLowerInvariant();
+
             // Match by FullName or Email
             var user = await _context.Sellers
-                .FirstOrDefaultAsync(u => u.FullName == model.Identifier || u.Email == model.Identifier);
+                .FirstOrDefaultAsync(u => u.FullName == identifier || u.Email.ToLower() == normalizedEmail);
 
             if (user == null)
             {
@@ -69,9 +72,12 @@ namespace LagU.Controllers
 
         //===================================================================================REGISTER
         [HttpGet]
-        public IActionResult Register()
+        public IActionResult Register(string role = "Seller")
         {
-            return View(new RegisterModel());
+            return View(new RegisterModel
+            {
+                Role = role == "Buyer" ? "Buyer" : "Seller"
+            });
         }
 
         [HttpPost]
@@ -83,50 +89,50 @@ namespace LagU.Controllers
                 ModelState.AddModelError(nameof(model.StallName), "Stall name is required for sellers.");
             }
 
-            bool exists = await _context.Sellers.AnyAsync(u => u.FullName == model.FullName);
-            if (exists)
-            {
-                ModelState.AddModelError(nameof(model.FullName), "An account with this full name already exists.");
-            }
-
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            //===================================================================================USER CREATION
-            var user = new Seller
+            var normalizedEmail = model.Email.Trim().ToLowerInvariant();
+            if (await _context.Sellers.AnyAsync(s => s.Email.ToLower() == normalizedEmail))
+            {
+                ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+                return View(model);
+            }
+
+            var seller = new Seller
             {
                 FullName = model.FullName.Trim(),
-                Role = model.Role
+                Email = normalizedEmail,
+                Role = model.Role == "Seller" ? "Seller" : "Buyer"
             };
-            user.PasswordHash = _passwordHasher.HashPassword(user, model.Password);
+            seller.PasswordHash = _passwordHasher.HashPassword(seller, model.Password);
 
-            _context.Sellers.Add(user);
+            _context.Sellers.Add(seller);
             await _context.SaveChangesAsync();
 
-            // 2. If Seller, create their initial Stall linked to their SellerId
-            if (model.Role == "Seller")
+            if (seller.Role == "Seller")
             {
                 var stall = new Stall
                 {
-                    SellerId = user.Id,
+                    SellerId = seller.Id,
                     Name = model.StallName!.Trim(),
                     Category = model.PrimaryCategory ?? "Food",
-                    IsOpen = false
+                    IsOpen = false,
+                    PostedAt = DateTime.Now
                 };
-
                 _context.Stalls.Add(stall);
                 await _context.SaveChangesAsync();
-
-                // Sign them in immediately so SellersController.Start() sees them as authenticated
-                await SignInUserAsync(user, rememberMe: true);
-                return RedirectToAction("Start", "Sellers");
             }
 
-            await SignInUserAsync(user, rememberMe: true);
-            return RedirectToAction("OpenToday", "Stalls");
+            await SignInUserAsync(seller, rememberMe: true);
+
+            return seller.Role == "Seller"
+                ? RedirectToAction("Start", "Sellers")
+                : RedirectToAction("OpenToday", "Stalls");
         }
+
         //===================================================================================LOGOUT
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -142,6 +148,7 @@ namespace LagU.Controllers
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.FullName),
+                new Claim(ClaimTypes.Email, user.Email ?? ""),
                 new Claim(ClaimTypes.Role, user.Role)
             };
 

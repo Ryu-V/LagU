@@ -12,7 +12,7 @@
     <title>@ViewData["Title"] - LagU</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --maroon: #6E1E2A;
@@ -70,17 +70,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 6px;
+            font-weight: 800;
+            font-size: 1rem;
             line-height: 1;
-        }
-
-        .brand-icon img {
-            display: block;
-            width: 18px;
-            height: 18px;
-            object-fit: contain;
-            /* Adjust -1px or -2px if your PNG file itself has extra empty space at the top */
-           transform: translateY(-1px);
         }
 
         .hero-content {
@@ -180,6 +172,7 @@
             justify-content: center;
             padding: 40px;
             position: relative;
+            overflow-y: auto;
         }
 
         .close-btn {
@@ -225,7 +218,7 @@
         .signup-prompt {
             font-size: 0.85rem;
             color: var(--text-muted);
-            margin-bottom: 32px;
+            margin-bottom: 28px;
         }
 
             .signup-prompt a {
@@ -236,7 +229,7 @@
 
         /* Inputs */
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .label-row {
@@ -270,7 +263,7 @@
 
         .form-control {
             width: 100%;
-            padding: 12px 14px;
+            padding: 11px 14px;
             border: 1px solid var(--border-color);
             border-radius: 8px;
             font-size: 0.9rem;
@@ -310,7 +303,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
 
             .remember-row input[type="checkbox"] {
@@ -343,6 +336,13 @@
             .btn-submit:hover {
                 background-color: var(--maroon-hover);
             }
+
+        .terms-text {
+            text-align: center;
+            font-size: 0.72rem;
+            color: #8E8E8E;
+            margin-top: 14px;
+        }
 
         .validation-summary {
             background-color: #FFEBEE;
@@ -384,7 +384,7 @@
 
     <!-- Left Panel -->
     <div class="left-panel">
-        <a href="/" class="brand-logo">
+        <a asp-controller="Home" asp-action="Index" class="brand-logo">
             <span class="brand-icon">L</span>
             <span>LagU</span>
         </a>
@@ -392,7 +392,7 @@
         <div class="hero-content">
             <span class="badge-pill">Campus live feed</span>
             <h1>See what's cooking<br />on campus right now.</h1>
-            <p>Check real-time stall availability, reserve your favorites, and skip the line between classes.</p>
+            <p>Check real-time stall availability, message sellers, and skip the line between classes.</p>
 
             <div class="promo-card">
                 <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=300&q=80" alt="Kape & Co." />
@@ -413,13 +413,13 @@
 
     <!-- Right Panel -->
     <div class="right-panel">
-        <a href="/" class="close-btn" title="Close">&times;</a>
+        <a asp-controller="Home" asp-action="Index" class="close-btn" title="Close">&times;</a>
 
         <div class="form-container">
             <div class="eyebrow">WELCOME BACK</div>
-            <h2>Log in to Latag</h2>
+            <h2>Log in to LagU</h2>
             <p class="signup-prompt">
-                New to campus marketplace? <a asp-controller="Account" asp-action="Register">Create an account</a>
+                New to LagU? <a asp-controller="Account" asp-action="Register">Create an account</a>
             </p>
 
             @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
@@ -432,19 +432,18 @@
 
                 <div class="form-group">
                     <div class="label-row">
-                        <label asp-for="Identifier"></label>
+                        <label asp-for="Identifier">Email address or full name</label>
                     </div>
-                    <input asp-for="Identifier" class="form-control" placeholder="e.g. Mika Santos or mika@campus.edu" autofocus />
+                    <input asp-for="Identifier" class="form-control" placeholder="e.g. mika.santos@iskolarngbayan.pup.edu.ph or Mika Santos" autofocus required />
                     <span asp-validation-for="Identifier" class="validation-msg"></span>
                 </div>
 
                 <div class="form-group">
                     <div class="label-row">
-                        <label asp-for="Password"></label>
-                        <a asp-controller="Account" asp-action="ForgotPassword" class="forgot-link">Forgot password?</a>
+                        <label asp-for="Password">Password</label>
                     </div>
                     <div class="input-wrapper">
-                        <input asp-for="Password" id="passwordInput" class="form-control" placeholder="Enter your password" />
+                        <input asp-for="Password" type="password" id="passwordInput" class="form-control" placeholder="Enter your password" required />
                         <button type="button" class="toggle-password" onclick="togglePassword()">Show</button>
                     </div>
                     <span asp-validation-for="Password" class="validation-msg"></span>
@@ -452,12 +451,16 @@
 
                 <div class="remember-row">
                     <input asp-for="RememberMe" type="checkbox" />
-                    <label asp-for="RememberMe"></label>
+                    <label asp-for="RememberMe">Keep me signed in</label>
                 </div>
 
                 <button type="submit" class="btn-submit">
                     Log in &rarr;
                 </button>
+
+                <p class="terms-text">
+                    By continuing, you agree to LagU's community guidelines and terms.
+                </p>
             </form>
         </div>
     </div>
