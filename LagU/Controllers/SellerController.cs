@@ -29,7 +29,24 @@ namespace LagU.Controllers
                 .Include(s => s.Seller)
                 .Include(s => s.Items)
                 .Include(s => s.Links)
+                .Include(s => s.Comments)
                 .FirstOrDefaultAsync(s => s.SellerId == sellerId);
+        }
+        private async Task<SellerDashboardViewModel> BuildDashboardViewModelAsync(Stall stall)
+        {
+            int needsReplyCount = await _context.StallComments
+                .CountAsync(c => c.StallId == stall.Id && string.IsNullOrWhiteSpace(c.SellerReply));
+
+            int unreadMessages = await _context.StallMessages
+                .CountAsync(m => m.StallId == stall.Id && !m.IsFromSeller && !m.IsRead);
+
+            return new SellerDashboardViewModel
+            {
+                Stall = stall,
+                NotificationCount = unreadMessages + needsReplyCount,
+                CommentsBadge = needsReplyCount,
+                MessagesBadge = unreadMessages
+            };
         }
         //===================================================================================OVERVIEW
         [HttpGet]
@@ -118,15 +135,27 @@ namespace LagU.Controllers
                 };
             }
 
-            var vm = new SellerDashboardViewModel
-            {
-                Stall = stall,
-                NotificationCount = 3,
-                CommentsBadge = stall.UnansweredComments,
-                MessagesBadge = 2
-            };
+            return View(await BuildDashboardViewModelAsync(stall));
+        }
 
-            return View(vm);
+        [HttpGet]
+        public async Task<IActionResult> MyStall()
+        {
+            var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idClaim, out int sellerId))
+                return RedirectToAction("Login", "Account");
+
+            var stall = await GetCurrentSellerStallAsync();
+            if (stall == null)
+            {
+                var seller = await _context.Sellers.FindAsync(sellerId);
+                if (seller == null)
+                    return RedirectToAction("Login", "Account");
+
+                stall = new Stall { SellerId = seller.Id, Seller = seller };
+            }
+
+            return View(await BuildDashboardViewModelAsync(stall));
         }
         //===================================================================================POSTING
         [HttpPost]
@@ -262,35 +291,6 @@ namespace LagU.Controllers
 
             return RedirectToAction("Start");
         }
-        //-----------------------------------------------------------------------------------Stall Management Page Controller--------------------------------------------------------------------------//
-        [HttpGet]
-        public async Task<IActionResult> MyStall()
-        {
-            var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(idClaim, out int sellerId))
-                return RedirectToAction("Login", "Account");
-
-            var stall = await GetCurrentSellerStallAsync();
-            if (stall == null)
-            {
-                var seller = await _context.Sellers.FindAsync(sellerId);
-                if (seller == null)
-                    return RedirectToAction("Login", "Account");
-
-                stall = new Stall { SellerId = seller.Id, Seller = seller };
-            }
-
-            var vm = new SellerDashboardViewModel
-            {
-                Stall = stall,
-                NotificationCount = 3,
-                CommentsBadge = stall.UnansweredComments,
-                MessagesBadge = 2
-            };
-
-            return View(vm);
-        }
-
         //================================================================================================================CREATES A NEW STALL
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -363,15 +363,142 @@ namespace LagU.Controllers
         {
             var stall = await GetCurrentSellerStallAsync();
             if (stall == null) return RedirectToAction("Start", "Sellers");
-            return View(new SellerDashboardViewModel { Stall = stall });
+
+            int needsReplyCount = stall.Comments.Count(c => string.IsNullOrWhiteSpace(c.SellerReply));
+            int unreadMessages = await _context.StallMessages
+                .CountAsync(m => m.StallId == stall.Id && !m.IsFromSeller && !m.IsRead);
+
+            // Keep cached counter in sync
+            if (stall.UnansweredComments != needsReplyCount)
+            {
+                stall.UnansweredComments = needsReplyCount;
+                await _context.SaveChangesAsync();
+            }
+
+            var vm = new SellerDashboardViewModel
+            {
+                Stall = stall,
+                NotificationCount = unreadMessages + needsReplyCount,
+                CommentsBadge = needsReplyCount,
+                MessagesBadge = unreadMessages
+            };
+
+            return View(vm);
         }
-        //================================================================================================================MESSAGE
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReplyComment(int commentId, string sellerReply)
+        {
+            var stall = await GetCurrentSellerStallAsync();
+            if (stall == null) return RedirectToAction("Login", "Account");
+
+            var comment = stall.Comments.FirstOrDefault(c => c.Id == commentId);
+            if (comment == null) return NotFound();
+
+            comment.SellerReply = string.IsNullOrWhiteSpace(sellerReply) ? null : sellerReply.Trim();
+            stall.UnansweredComments = stall.Comments.Count(c => string.IsNullOrWhiteSpace(c.SellerReply));
+
+            await _context.SaveChangesAsync();
+            TempData["SavedMessage"] = "Reply posted!";
+
+            return RedirectToAction("Comments");
+        }
+        //================================================================================================================MESSAGES
         [HttpGet]
-        public async Task<IActionResult> Messages()
+        public async Task<IActionResult> Messages(string? thread)
         {
             var stall = await GetCurrentSellerStallAsync();
             if (stall == null) return RedirectToAction("Start", "Sellers");
-            return View(new SellerDashboardViewModel { Stall = stall });
+
+            var allMessages = await _context.StallMessages
+                .Where(m => m.StallId == stall.Id)
+                .OrderBy(m => m.SentAt)
+                .ToListAsync();
+
+            // Group messages per buyer (by BuyerId when logged in, otherwise by SenderName)
+            var grouped = allMessages
+                .GroupBy(m => m.BuyerId.HasValue
+                    ? $"id:{m.BuyerId.Value}"
+                    : $"name:{m.SenderName.Trim().ToLowerInvariant()}")
+                .Select(g =>
+                {
+                    var ordered = g.OrderBy(m => m.SentAt).ToList();
+                    var last = ordered.Last();
+                    var firstBuyerMsg = ordered.FirstOrDefault(m => !m.IsFromSeller) ?? last;
+
+                    return new SellerConversationThread
+                    {
+                        ConversationKey = g.Key,
+                        BuyerId = firstBuyerMsg.BuyerId,
+                        BuyerName = firstBuyerMsg.SenderName,
+                        LastMessagePreview = last.Body,
+                        LastMessageAt = last.SentAt,
+                        UnreadCount = ordered.Count(m => !m.IsFromSeller && !m.IsRead),
+                        Messages = ordered
+                    };
+                })
+                .OrderByDescending(t => t.LastMessageAt)
+                .ToList();
+
+            var activeThread = !string.IsNullOrWhiteSpace(thread)
+                ? grouped.FirstOrDefault(t => t.ConversationKey == thread) ?? grouped.FirstOrDefault()
+                : grouped.FirstOrDefault();
+
+            // Mark incoming buyer messages in the opened thread as read
+            if (activeThread != null && activeThread.UnreadCount > 0)
+            {
+                var unreadItems = activeThread.Messages
+                    .Where(m => !m.IsFromSeller && !m.IsRead)
+                    .ToList();
+
+                foreach (var msg in unreadItems)
+                {
+                    msg.IsRead = true;
+                }
+
+                await _context.SaveChangesAsync();
+                activeThread.UnreadCount = 0;
+            }
+
+            var dashboardVm = await BuildDashboardViewModelAsync(stall);
+
+            var vm = new SellerMessagesViewModel
+            {
+                Dashboard = dashboardVm,
+                Threads = grouped,
+                ActiveThread = activeThread
+            };
+
+            return View(vm);
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendMessage(string conversationKey, int? buyerId, string buyerName, string body)
+        {
+            var stall = await GetCurrentSellerStallAsync();
+            if (stall == null) return RedirectToAction("Login", "Account");
+
+            if (string.IsNullOrWhiteSpace(body))
+                return RedirectToAction("Messages", new { thread = conversationKey });
+
+            var reply = new StallMessage
+            {
+                StallId = stall.Id,
+                BuyerId = buyerId,
+                SenderName = string.IsNullOrWhiteSpace(buyerName) ? "Campus Buyer" : buyerName.Trim(),
+                Body = body.Trim(),
+                IsFromSeller = true,
+                IsRead = true,
+                SentAt = DateTime.Now
+            };
+
+            _context.StallMessages.Add(reply);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction("Messages", new { thread = conversationKey });
+        }
+
     }
 }

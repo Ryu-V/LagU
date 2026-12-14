@@ -7,6 +7,7 @@
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var isSeller = User.IsInRole("Seller");
     var displayName = User.Identity?.Name ?? "Student";
+    var unreadMessagesCount = ViewBag.UnreadMessagesCount is int u ? u : 0;
 
     var today = DateTime.Now.ToString("dddd, MMMM d").ToUpper();
     var categories = new[] { "All", "Anik-aniks", "Thrift & Apparel", "Crafts & Art", "Entertainment" };
@@ -192,6 +193,36 @@
             display: flex;
             align-items: center;
             gap: 21px;
+        }
+
+        .msg-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--ink);
+            padding: 7px 12px;
+            border-radius: 10px;
+            transition: background .15s, color .15s;
+        }
+
+            .msg-link:hover {
+                background: #F6F1EE;
+                color: var(--maroon);
+            }
+
+        .msg-badge {
+            background: var(--maroon);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            display: inline-grid;
+            place-items: center;
         }
 
         .search {
@@ -1055,6 +1086,15 @@
 
                     @if (isAuthenticated)
                     {
+                        <a class="msg-link" asp-controller="Stalls" asp-action="BuyerMessages" title="Your messages">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            <span>Messages</span>
+                            @if (unreadMessagesCount > 0)
+                            {
+                                <span class="msg-badge">@unreadMessagesCount</span>
+                            }
+                        </a>
+
                         <a class="user-pill" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")" title="Your account">
                             <span class="user-avatar">@displayName.Substring(0, 1).ToUpperInvariant()</span>
                             <span>@displayName</span>
@@ -1187,7 +1227,7 @@
                                         <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 19l1.5-3.5A8 8 0 1 1 9 18Z" /></svg>
                                         <span>@s.CommentsToday</span>
                                     </a>
-                                    <a class="stat" asp-controller="Stalls" asp-action="Messages" asp-route-id="@s.Id" title="Message seller">
+                                    <a class="stat" asp-controller="Stalls" asp-action="BuyerMessages" asp-route-id="@s.Id" title="Message seller">
                                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                                     </a>
                                     <a class="view" asp-controller="Stalls" asp-action="Details" asp-route-id="@s.Id">
@@ -1450,3 +1490,6 @@
 
 </body>
 </html>
+```[cite: 10]
+
+If you were thinking of a specific link from your `BuyerMessages.cshtml` file—such as a **Back to open stalls** link, a **Messages** tab, or an unread counter—paste that exact line from `BuyerMessages.cshtml` and I'll place it in the exact spot you want.

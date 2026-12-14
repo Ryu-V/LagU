@@ -1,0 +1,1037 @@
+﻿@model LagU.Models.SellerDashboardViewModel
+@{
+    ViewData["Title"] = "Comments";
+    Layout = null;
+
+    var stall = Model?.Stall ?? new LagU.Models.Stall();
+    var seller = Model?.Seller ?? stall.Seller ?? new LagU.Models.Seller();
+
+    var allComments = (stall.Comments ?? new List<LagU.Models.StallComment>())
+        .OrderByDescending(c => c.CreatedAt)
+        .ToList();
+
+    var needsReplyCount = allComments.Count(c => string.IsNullOrWhiteSpace(c.SellerReply));
+    var unreadMessages = Model?.MessagesBadge ?? 0;
+    var notifCount = Model?.NotificationCount ?? (needsReplyCount + unreadMessages);
+}
+
+@functions {
+    static string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "CB";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+
+    static string TimeAgo(DateTime dt)
+    {
+        var span = DateTime.Now - dt;
+        if (span.TotalMinutes < 1) return "Just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+        if (span.TotalHours < 24)
+        {
+            int hrs = (int)span.TotalHours;
+            return hrs == 1 ? "1 hr ago" : $"{hrs} hrs ago";
+        }
+        int days = (int)span.TotalDays;
+        return days == 1 ? "1 day ago" : $"{days} days ago";
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LagU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --maroon: #6E1E2A;
+            --maroon-hover: #581620;
+            --maroon-soft: #F7EDED;
+            --avatar-peach: #F3D5CE;
+            --gold: #D4AF37;
+            --canvas: #FAF7F5;
+            --card-bg: #FFFFFF;
+            --bg-input: #FAF8F6;
+            --border: #EAE4E0;
+            --text-dark: #1E1918;
+            --text-secondary: #534B48;
+            --text-muted: #7C7370;
+            --pill-dark: #261E1D;
+            --pill-gray: #F3EFEA;
+            --font-display: 'Nunito', 'DM Sans', system-ui, sans-serif;
+            --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--canvas);
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
+            width: 240px;
+            background-color: #FFFFFF;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 16px;
+            flex-shrink: 0;
+            z-index: 40;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background-color: #FFFFFF;
+            color: var(--text-dark);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 25, 24, 0.45);
+            z-index: 90;
+        }
+
+            .sidebar-backdrop.open {
+                display: block;
+            }
+
+        .sidebar-close-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: var(--maroon);
+            text-decoration: none;
+            padding: 0 10px;
+            margin-bottom: 28px;
+        }
+
+        .brand-icon {
+            background-color: var(--maroon);
+            color: var(--gold);
+            width: 32px;
+            height: 32px;
+            border-radius: 9px 9px 9px 2px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #4E4644;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+            .nav-link:hover {
+                background-color: #F6F1EE;
+                color: var(--text-dark);
+            }
+
+            .nav-link.active {
+                background-color: var(--maroon-soft);
+                color: var(--maroon);
+                font-weight: 600;
+            }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-badge {
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 700;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+        }
+
+        .sidebar-footer {
+            position: relative;
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+        }
+
+        .profile-chip {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            text-align: left;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .profile-chip:hover,
+            .profile-chip.open {
+                background-color: #F6F1EE;
+            }
+
+        .profile-chip-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background-color: var(--maroon-soft);
+            color: var(--maroon);
+            font-weight: 700;
+            font-size: 0.78rem;
+            display: grid;
+            place-items: center;
+        }
+
+        .profile-meta strong {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+
+        .profile-meta small {
+            display: block;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+
+        .account-popover {
+            display: none;
+            position: absolute;
+            bottom: calc(100% - 6px);
+            left: 0;
+            right: 0;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 10px 25px rgba(30, 25, 24, 0.12);
+            z-index: 50;
+        }
+
+            .account-popover.open {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+        .account-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-dark);
+            text-decoration: none;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .account-menu-item:hover {
+                background-color: #F6F1EE;
+            }
+
+            .account-menu-item.logout {
+                color: #B42318;
+                font-weight: 600;
+            }
+
+                .account-menu-item.logout:hover {
+                    background-color: #FDE8E8;
+                }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px 48px 64px;
+            max-width: 1120px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--maroon);
+            margin-bottom: 6px;
+        }
+
+        .page-title {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            font-weight: 400;
+            color: var(--text-dark);
+            letter-spacing: -0.02em;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .notification-btn {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background-color: var(--card-bg);
+            color: var(--text-dark);
+            display: grid;
+            place-items: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+            .notification-btn svg {
+                width: 19px;
+                height: 19px;
+            }
+
+        .notif-count-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--maroon);
+            color: #FFFFFF;
+            font-size: 0.65rem;
+            font-weight: 700;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+        }
+
+        .btn-primary-pill {
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+            .btn-primary-pill:hover {
+                background-color: var(--maroon-hover);
+            }
+
+        /* Comments Surface Card */
+        .comments-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 26px 32px 32px;
+        }
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-tab {
+            border: none;
+            background-color: var(--pill-gray);
+            color: var(--text-dark);
+            border-radius: 999px;
+            padding: 9px 16px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+            .filter-tab:hover {
+                background-color: #E8E1DB;
+            }
+
+            .filter-tab.active {
+                background-color: var(--pill-dark);
+                color: #FFFFFF;
+            }
+
+        .tab-count {
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 700;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+        }
+
+        .helper-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Comment Thread List */
+        .comment-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .comment-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 24px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+            .comment-item[hidden] {
+                display: none !important;
+            }
+
+        .comment-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--avatar-peach);
+            color: var(--maroon);
+            font-weight: 700;
+            font-size: 0.82rem;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .comment-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .comment-author {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 3px;
+        }
+
+        .comment-meta {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .comment-body {
+            font-size: 0.94rem;
+            line-height: 1.55;
+            color: var(--text-dark);
+            margin-bottom: 14px;
+        }
+
+        .comment-actions-row {
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-reply-pill {
+            background-color: var(--maroon-soft);
+            color: var(--maroon);
+            border: 1px solid #EBD7D7;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+            .btn-reply-pill:hover {
+                background-color: #EFE0E0;
+                border-color: #DFC3C3;
+            }
+
+        /* Existing Seller Reply Box */
+        .seller-reply-box {
+            background-color: #FAF7F5;
+            border-left: 3px solid var(--maroon);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-top: 8px;
+        }
+
+        .seller-reply-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .seller-reply-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--maroon);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-edit-reply {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+            .btn-edit-reply:hover {
+                color: var(--maroon);
+            }
+
+        .seller-reply-text {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Inline Reply Form */
+        .reply-form {
+            display: none;
+            margin-top: 12px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+            .reply-form.open {
+                display: block;
+            }
+
+        .reply-textarea {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background-color: #FFFFFF;
+            padding: 10px 12px;
+            font-size: 0.88rem;
+            color: var(--text-dark);
+            resize: vertical;
+            min-height: 76px;
+            outline: none;
+            margin-bottom: 10px;
+        }
+
+            .reply-textarea:focus {
+                border-color: var(--maroon);
+            }
+
+        .reply-form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-cancel-reply {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: #FFFFFF;
+            color: var(--text-dark);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-send-reply {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background-color: var(--maroon);
+            color: #FFFFFF;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .btn-send-reply:hover {
+                background-color: var(--maroon-hover);
+            }
+
+        .empty-comments {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+
+            .empty-comments[hidden] {
+                display: none !important;
+            }
+
+        @@media (max-width: 980px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                height: 100dvh;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                z-index: 100;
+                box-shadow: 0 12px 32px rgba(30, 25, 24, 0.16);
+            }
+
+                .sidebar.open {
+                    transform: translateX(0);
+                }
+
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+
+            .sidebar-close-btn {
+                display: inline-block;
+            }
+
+            .brand-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 28px;
+            }
+
+                .brand-row .brand-logo {
+                    margin-bottom: 0;
+                }
+
+            .main-content {
+                padding: 24px 16px 48px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="appSidebar">
+        <div>
+            <div class="brand-row">
+                <a asp-controller="Stalls" asp-action="OpenToday" class="brand-logo">
+                    <span class="brand-icon">L</span>
+                    <span>LagU</span>
+                </a>
+                <button type="button" class="sidebar-close-btn" aria-label="Close menu" onclick="toggleMobileSidebar(false)">&times;</button>
+            </div>
+
+            <ul class="nav-list">
+                <li>
+                    <a asp-controller="Sellers" asp-action="Start" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                            </svg>
+                            Overview
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="DailyPost" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                            </svg>
+                            Daily post
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="MyStall" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                            </svg>
+                            My stall
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="Comments" class="nav-link active">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            Comments
+                        </span>
+                        @if (needsReplyCount > 0)
+                        {
+                            <span class="nav-badge">@needsReplyCount</span>
+                        }
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Sellers" asp-action="Messages" class="nav-link">
+                        <span class="nav-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                            Messages
+                        </span>
+                        @if (unreadMessages > 0)
+                        {
+                            <span class="nav-badge">@unreadMessages</span>
+                        }
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div id="accountPopover" class="account-popover">
+                <a asp-controller="Stalls" asp-action="OpenToday" class="account-menu-item">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                    <span>View public feed</span>
+                </a>
+
+                <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="account-menu-item logout">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Log out</span>
+                    </button>
+                </form>
+            </div>
+
+            <button type="button" id="accountChipBtn" class="profile-chip" onclick="toggleAccountMenu(event)">
+                <div class="profile-chip-left">
+                    <div class="avatar-circle">@(!string.IsNullOrEmpty(seller.Initials) ? seller.Initials : "MS")</div>
+                    <div class="profile-meta">
+                        <strong>@(!string.IsNullOrEmpty(seller.FullName) ? seller.FullName : "Seller")</strong>
+                        <small>@(!string.IsNullOrEmpty(stall.Name) ? stall.Name : "My Stall")</small>
+                    </div>
+                </div>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
+                    <line x1="7" y1="17" x2="17" y2="7"></line>
+                    <polyline points="7 7 17 7 17 17"></polyline>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <header class="page-header">
+            <div>
+                <button type="button" class="mobile-menu-btn" aria-label="Open navigation" onclick="toggleMobileSidebar(true)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <span class="eyebrow">@needsReplyCount NEED A REPLY</span>
+                <h1 class="page-title">Comments</h1>
+            </div>
+
+            <div class="header-actions">
+                <a asp-controller="Sellers" asp-action="Messages" class="notification-btn" aria-label="Notifications">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    @if (notifCount > 0)
+                    {
+                        <span class="notif-count-badge">@notifCount</span>
+                    }
+                </a>
+
+                <a asp-controller="Sellers" asp-action="DailyPost" class="btn-primary-pill">
+                    <span>+</span> New daily post
+                </a>
+            </div>
+        </header>
+
+        <section class="comments-card">
+            <div class="filter-bar">
+                <div class="filter-tabs" role="tablist" aria-label="Filter comments">
+                    <button type="button"
+                            class="filter-tab @(needsReplyCount > 0 ? "active" : "")"
+                            data-filter="needs-reply"
+                            onclick="filterComments('needs-reply', this)">
+                        Needs reply
+                        <span class="tab-count">@needsReplyCount</span>
+                    </button>
+
+                    <button type="button"
+                            class="filter-tab @(needsReplyCount == 0 ? "active" : "")"
+                            data-filter="all"
+                            onclick="filterComments('all', this)">
+                        All comments
+                    </button>
+                </div>
+
+                <span class="helper-hint">Replying helps buyers decide whether to walk over.</span>
+            </div>
+
+            <div class="comment-list" id="commentList">
+                @foreach (var comment in allComments)
+                {
+                    bool hasReply = !string.IsNullOrWhiteSpace(comment.SellerReply);
+                    <article class="comment-item"
+                             data-needs-reply="@(!hasReply ? "true" : "false")"
+                        @((needsReplyCount > 0 && hasReply) ? "hidden" : "")>
+                        <div class="comment-avatar">@GetInitials(comment.AuthorName)</div>
+
+                        <div class="comment-main">
+                            <div class="comment-author">@comment.AuthorName</div>
+                            <div class="comment-meta">@TimeAgo(comment.CreatedAt) &middot; on @(string.IsNullOrWhiteSpace(stall.Name) ? "your stall" : stall.Name)</div>
+                            <p class="comment-body">@comment.Body</p>
+
+                            @if (hasReply)
+                            {
+                                <div class="seller-reply-box" id="replyDisplay-@comment.Id">
+                                    <div class="seller-reply-head">
+                                        <span class="seller-reply-label">Your reply</span>
+                                        <button type="button" class="btn-edit-reply" onclick="openReplyBox(@comment.Id)">Edit</button>
+                                    </div>
+                                    <p class="seller-reply-text">@comment.SellerReply</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="comment-actions-row" id="replyBtnRow-@comment.Id">
+                                    <button type="button" class="btn-reply-pill" onclick="openReplyBox(@comment.Id)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                        </svg>
+                                        Reply
+                                    </button>
+                                </div>
+                            }
+
+                            <form asp-controller="Sellers"
+                                  asp-action="ReplyComment"
+                                  method="post"
+                                  class="reply-form"
+                                  id="replyForm-@comment.Id">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="commentId" value="@comment.Id" />
+                                <textarea name="sellerReply"
+                                          class="reply-textarea"
+                                          placeholder="Write a helpful reply for @comment.AuthorName..."
+                                          required>@comment.SellerReply</textarea>
+                                <div class="reply-form-actions">
+                                    <button type="button" class="btn-cancel-reply" onclick="closeReplyBox(@comment.Id)">Cancel</button>
+                                    <button type="submit" class="btn-send-reply">Post reply</button>
+                                </div>
+                            </form>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <div class="empty-comments" id="emptyComments" @(allComments.Any() && needsReplyCount > 0 ? "hidden" : (!allComments.Any() ? "" : "hidden"))>
+                @(allComments.Any()
+                    ? "All comments have been replied to! Switch to \"All comments\" to view your history."
+                    : "No buyer comments on your stall yet.")
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function filterComments(mode, btn) {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+
+            const items = document.querySelectorAll('.comment-item');
+            let visibleCount = 0;
+
+            items.forEach(item => {
+                const needsReply = item.dataset.needsReply === 'true';
+                const show = (mode === 'all') || needsReply;
+                item.hidden = !show;
+                if (show) visibleCount++;
+            });
+
+            const emptyBox = document.getElementById('emptyComments');
+            if (emptyBox) {
+                emptyBox.hidden = visibleCount > 0;
+            }
+        }
+
+        function openReplyBox(id) {
+            const btnRow = document.getElementById('replyBtnRow-' + id);
+            const displayBox = document.getElementById('replyDisplay-' + id);
+            const form = document.getElementById('replyForm-' + id);
+
+            if (btnRow) btnRow.style.display = 'none';
+            if (displayBox) displayBox.style.display = 'none';
+            if (form) {
+                form.classList.add('open');
+                const textarea = form.querySelector('textarea');
+                if (textarea) {
+                    textarea.focus();
+                    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+                }
+            }
+        }
+
+        function closeReplyBox(id) {
+            const btnRow = document.getElementById('replyBtnRow-' + id);
+            const displayBox = document.getElementById('replyDisplay-' + id);
+            const form = document.getElementById('replyForm-' + id);
+
+            if (form) form.classList.remove('open');
+            if (btnRow) btnRow.style.display = 'flex';
+            if (displayBox) displayBox.style.display = 'block';
+        }
+
+        function toggleAccountMenu(event) {
+            event.stopPropagation();
+            document.getElementById('accountPopover').classList.toggle('open');
+            document.getElementById('accountChipBtn').classList.toggle('open');
+        }
+
+        function toggleMobileSidebar(open) {
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            sidebar.classList.toggle('open', open);
+            backdrop.classList.toggle('open', open);
+            document.body.style.overflow = open ? 'hidden' : '';
+        }
+
+        document.addEventListener('click', function (e) {
+            const popover = document.getElementById('accountPopover');
+            const btn = document.getElementById('accountChipBtn');
+            if (popover && btn && !popover.contains(e.target) && !btn.contains(e.target)) {
+                popover.classList.remove('open');
+                btn.classList.remove('open');
+            }
+        });
+    </script>
+</body>
+</html>
