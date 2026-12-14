@@ -11,15 +11,79 @@ namespace LagU.Controllers
 {
     public class AccountController : Controller
     {
+        //==================================================================================SETUP======================================================================================//
         private readonly AppDbContext _context;
-        private readonly PasswordHasher<Seller> _passwordHasher = new();
+        private readonly PasswordHasher<AppUser> _passwordHasher = new();
 
         public AccountController(AppDbContext context)
         {
             _context = context;
         }
 
-        //===================================================================================LOGIN
+        //================================================================================REGISTER=====================================================================================//
+        [HttpGet]
+        public IActionResult Register(string role = "Seller")
+        {
+            return View(new RegisterModel
+            {
+                Role = role == "Buyer" ? "Buyer" : "Seller"
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Register(RegisterModel model)
+        {
+            if (model.Role == "Seller" && string.IsNullOrWhiteSpace(model.StallName))
+            {
+                ModelState.AddModelError(nameof(model.StallName), "Stall name is required for sellers.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var normalizedEmail = model.Email.Trim().ToLowerInvariant();
+            if (await _context.AppUser.AnyAsync(s => s.Email.ToLower() == normalizedEmail))
+            {
+                ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+                return View(model);
+            }
+
+            var seller = new AppUser
+            {
+                FullName = model.FullName.Trim(),
+                Email = normalizedEmail,
+                Role = model.Role == "Seller" ? "Seller" : "Buyer"
+            };
+            seller.PasswordHash = _passwordHasher.HashPassword(seller, model.Password);
+
+            _context.AppUser.Add(seller);
+            await _context.SaveChangesAsync();
+
+            if (seller.Role == "Seller")
+            {
+                var stall = new Stall
+                {
+                    SellerId = seller.Id,
+                    Name = model.StallName!.Trim(),
+                    Category = model.PrimaryCategory ?? "Food",
+                    IsOpen = false,
+                    PostedAt = DateTime.Now
+                };
+                _context.Stalls.Add(stall);
+                await _context.SaveChangesAsync();
+            }
+
+            await SignInUserAsync(seller, rememberMe: true);
+
+            return seller.Role == "Seller"
+                ? RedirectToAction("Start", "Sellers")
+                : RedirectToAction("OpenToday", "Stalls");
+        }
+
+        //==================================================================================LOGIN======================================================================================//
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -42,7 +106,7 @@ namespace LagU.Controllers
             var normalizedEmail = identifier.ToLowerInvariant();
 
             // Match by FullName or Email
-            var user = await _context.Sellers
+            var user = await _context.AppUser
                 .FirstOrDefaultAsync(u => u.FullName == identifier || u.Email.ToLower() == normalizedEmail);
 
             if (user == null)
@@ -70,70 +134,7 @@ namespace LagU.Controllers
                 : RedirectToAction("OpenToday", "Stalls");
         }
 
-        //===================================================================================REGISTER
-        [HttpGet]
-        public IActionResult Register(string role = "Seller")
-        {
-            return View(new RegisterModel
-            {
-                Role = role == "Buyer" ? "Buyer" : "Seller"
-            });
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(RegisterModel model)
-        {
-            if (model.Role == "Seller" && string.IsNullOrWhiteSpace(model.StallName))
-            {
-                ModelState.AddModelError(nameof(model.StallName), "Stall name is required for sellers.");
-            }
-
-            if (!ModelState.IsValid)
-            {
-                return View(model);
-            }
-
-            var normalizedEmail = model.Email.Trim().ToLowerInvariant();
-            if (await _context.Sellers.AnyAsync(s => s.Email.ToLower() == normalizedEmail))
-            {
-                ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
-                return View(model);
-            }
-
-            var seller = new Seller
-            {
-                FullName = model.FullName.Trim(),
-                Email = normalizedEmail,
-                Role = model.Role == "Seller" ? "Seller" : "Buyer"
-            };
-            seller.PasswordHash = _passwordHasher.HashPassword(seller, model.Password);
-
-            _context.Sellers.Add(seller);
-            await _context.SaveChangesAsync();
-
-            if (seller.Role == "Seller")
-            {
-                var stall = new Stall
-                {
-                    SellerId = seller.Id,
-                    Name = model.StallName!.Trim(),
-                    Category = model.PrimaryCategory ?? "Food",
-                    IsOpen = false,
-                    PostedAt = DateTime.Now
-                };
-                _context.Stalls.Add(stall);
-                await _context.SaveChangesAsync();
-            }
-
-            await SignInUserAsync(seller, rememberMe: true);
-
-            return seller.Role == "Seller"
-                ? RedirectToAction("Start", "Sellers")
-                : RedirectToAction("OpenToday", "Stalls");
-        }
-
-        //===================================================================================LOGOUT
+        //=================================================================================LOGOUT=====================================================================================//
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
@@ -142,7 +143,8 @@ namespace LagU.Controllers
             return RedirectToAction("Index", "Home");
         }
 
-        private async Task SignInUserAsync(Seller user, bool rememberMe)
+        //=================================================================================HELPERS====================================================================================//
+        private async Task SignInUserAsync(AppUser user, bool rememberMe)
         {
             var claims = new List<Claim>
             {

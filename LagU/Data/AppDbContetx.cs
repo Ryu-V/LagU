@@ -9,7 +9,7 @@ namespace LagU.Data
         {
         }
 
-        public DbSet<Seller> Sellers { get; set; }
+        public DbSet<AppUser> AppUser { get; set; }
         public DbSet<Stall> Stalls { get; set; }
         public DbSet<StallItem> StallItems { get; set; }
         public DbSet<StallLink> StallLinks { get; set; }
@@ -21,9 +21,11 @@ namespace LagU.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<AppUser>().ToTable("AppUser");
+
             // Prevent EF Core from failing on computed properties
-            modelBuilder.Entity<Seller>().Ignore(s => s.FirstName);
-            modelBuilder.Entity<Seller>().Ignore(s => s.Initials);
+            modelBuilder.Entity<AppUser>().Ignore(s => s.FirstName);
+            modelBuilder.Entity<AppUser>().Ignore(s => s.Initials);
 
             modelBuilder.Entity<Stall>().Ignore(s => s.Location);
             modelBuilder.Entity<Stall>().Ignore(s => s.HoursText);

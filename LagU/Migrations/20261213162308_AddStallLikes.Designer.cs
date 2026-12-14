@@ -25,7 +25,7 @@ partial class _20261213162308_AddStallLikes
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-        modelBuilder.Entity("LagU.Models.Seller", b =>
+        modelBuilder.Entity("LagU.Models.AppUser", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -289,13 +289,13 @@ partial class _20261213162308_AddStallLikes
 
         modelBuilder.Entity("LagU.Models.Stall", b =>
             {
-                b.HasOne("LagU.Models.Seller", "Seller")
+                b.HasOne("LagU.Models.AppUser", "AppUser")
                     .WithMany()
                     .HasForeignKey("SellerId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.Navigation("Seller");
+                b.Navigation("AppUser");
             });
 
         modelBuilder.Entity("LagU.Models.StallComment", b =>

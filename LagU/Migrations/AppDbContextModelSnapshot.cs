@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213170802_FixNullsAndForeignKeys";
+    public override string LastMigrationId => "20261216173009_RenameSellerToAppUser";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,7 +27,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-        modelBuilder.Entity("LagU.Models.Seller", b =>
+        modelBuilder.Entity("LagU.Models.AppUser", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -53,7 +53,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.ToTable("Sellers");
+                b.ToTable("AppUser");
             });
 
         modelBuilder.Entity("LagU.Models.Stall", b =>
@@ -292,7 +292,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("LagU.Models.Stall", b =>
             {
-                b.HasOne("LagU.Models.Seller", "Seller")
+                b.HasOne("LagU.Models.AppUser", "Seller")
                     .WithMany()
                     .HasForeignKey("SellerId")
                     .OnDelete(DeleteBehavior.Cascade)

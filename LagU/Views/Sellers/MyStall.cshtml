@@ -5,7 +5,7 @@
     ViewData["Title"] = "My stall";
 
     var stall = Model?.Stall ?? new Stall();
-    var seller = Model?.Seller ?? stall.Seller ?? new Seller();
+    var seller = Model?.Seller ?? stall.Seller ?? new AppUser();
 
     string paymentsText = (stall.Payments != null && stall.Payments.Any())
         ? string.Join(", ", stall.Payments)
@@ -68,8 +68,11 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Sidebar (matched with Start.cshtml & DailyPost.cshtml) */
         .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
             width: 240px;
             background-color: #FFFFFF;
             border-right: 1px solid var(--border);
@@ -78,6 +81,44 @@
             justify-content: space-between;
             padding: 24px 16px;
             flex-shrink: 0;
+            z-index: 40;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background-color: #FFFFFF;
+            color: var(--text-dark);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 25, 24, 0.45);
+            z-index: 90;
+        }
+
+            .sidebar-backdrop.open {
+                display: block;
+            }
+
+        .sidebar-close-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 4px;
         }
 
         .brand-logo {
@@ -163,22 +204,28 @@
         }
 
         .sidebar-footer {
+            position: relative;
             border-top: 1px solid var(--border);
             padding-top: 16px;
         }
 
         .profile-chip {
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 8px 10px;
+            border: none;
+            background: transparent;
             border-radius: 10px;
-            text-decoration: none;
+            text-align: left;
             color: var(--text-dark);
+            cursor: pointer;
             transition: background 0.15s;
         }
 
-            .profile-chip:hover {
+            .profile-chip:hover,
+            .profile-chip.open {
                 background-color: #F6F1EE;
             }
 
@@ -211,6 +258,57 @@
             font-size: 0.74rem;
             color: var(--text-muted);
         }
+
+        .account-popover {
+            display: none;
+            position: absolute;
+            bottom: calc(100% - 6px);
+            left: 0;
+            right: 0;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 10px 25px rgba(30, 25, 24, 0.12);
+            z-index: 50;
+        }
+
+            .account-popover.open {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+        .account-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-dark);
+            text-decoration: none;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+            .account-menu-item:hover {
+                background-color: #F6F1EE;
+            }
+
+            .account-menu-item.logout {
+                color: #B42318;
+                font-weight: 600;
+            }
+
+                .account-menu-item.logout:hover {
+                    background-color: #FDE8E8;
+                }
 
         /* Main Content */
         .main-content {
@@ -567,103 +665,65 @@
             }
 
         @@media (max-width: 980px) {
-            .profile-grid,
-            .form-row-2 {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                height: 100dvh;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                z-index: 100;
+                box-shadow: 0 12px 32px rgba(30, 25, 24, 0.16);
+            }
+
+                .sidebar.open {
+                    transform: translateX(0);
+                }
+
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+
+            .sidebar-close-btn {
+                display: inline-block;
+            }
+
+            .brand-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 28px;
+            }
+
+                .brand-row .brand-logo {
+                    margin-bottom: 0;
+                }
+
+            .main-content {
+                padding: 24px 16px 48px;
+                width: 100%;
+            }
+
+            .profile-grid {
                 grid-template-columns: 1fr;
             }
-
-            .sidebar {
-                display: none;
-            }
         }
-
-        .sidebar-footer {
-            position: relative;
-            border-top: 1px solid var(--border);
-            padding-top: 16px;
-        }
-
-        .profile-chip {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 10px;
-            border: none;
-            background: transparent;
-            border-radius: 10px;
-            text-align: left;
-            color: var(--text-dark);
-            cursor: pointer;
-            transition: background 0.15s;
-        }
-
-            .profile-chip:hover,
-            .profile-chip.open {
-                background-color: #F6F1EE;
-            }
-
-        .account-popover {
-            display: none;
-            position: absolute;
-            bottom: calc(100% - 6px);
-            left: 0;
-            right: 0;
-            background: #FFFFFF;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 6px;
-            box-shadow: 0 10px 25px rgba(30, 25, 24, 0.12);
-            z-index: 50;
-        }
-
-            .account-popover.open {
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-            }
-
-        .account-menu-item {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 9px 12px;
-            border: none;
-            background: transparent;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 500;
-            color: var(--text-dark);
-            text-decoration: none;
-            text-align: left;
-            cursor: pointer;
-            transition: background 0.15s;
-        }
-
-            .account-menu-item:hover {
-                background-color: #F6F1EE;
-            }
-
-            .account-menu-item.logout {
-                color: #B42318;
-                font-weight: 600;
-            }
-
-                .account-menu-item.logout:hover {
-                    background-color: #FDE8E8;
-                }
     </style>
 </head>
 <body>
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
-    <!-- Left Sidebar (matched with Start.cshtml & DailyPost.cshtml) -->
-    <aside class="sidebar">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="appSidebar">
         <div>
-            <a asp-controller="Stalls" asp-action="OpenToday" class="brand-logo">
-                <span class="brand-icon">L</span>
-                <span>LagU</span>
-            </a>
+            <div class="brand-row">
+                <a asp-controller="Stalls" asp-action="OpenToday" class="brand-logo">
+                    <span class="brand-icon">L</span>
+                    <span>LagU</span>
+                </a>
+                <button type="button" class="sidebar-close-btn" aria-label="Close menu" onclick="toggleMobileSidebar(false)">&times;</button>
+            </div>
 
             <ul class="nav-list">
                 <li>
@@ -724,10 +784,6 @@
                             </svg>
                             Messages
                         </span>
-                        @if ((Model?.MessagesBadge ?? 0) > 0)
-                        {
-                            <span class="nav-dot"></span>
-                        }
                     </a>
                 </li>
             </ul>
@@ -776,6 +832,13 @@
     <main class="main-content">
         <header class="top-header">
             <div>
+                <button type="button" class="mobile-menu-btn" aria-label="Open navigation" onclick="toggleMobileSidebar(true)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
                 <div class="page-eyebrow">YOUR PUBLIC SELLER PROFILE</div>
                 <h1 class="page-title">My stall</h1>
             </div>
@@ -988,6 +1051,15 @@
             event.stopPropagation();
             document.getElementById('accountPopover').classList.toggle('open');
             document.getElementById('accountChipBtn').classList.toggle('open');
+        }
+
+        function toggleMobileSidebar(open) {
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            sidebar.classList.toggle('open', open);
+            backdrop.classList.toggle('open', open);
+            document.body.style.overflow = open ? 'hidden' : '';
         }
 
         document.addEventListener('click', function (e) {
