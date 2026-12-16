@@ -229,45 +229,6 @@ namespace LagU.Controllers
 
             return RedirectToAction("OpenToday", "Stalls");
         }
-        //===================================================================================UPDATE_STATUS
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleOpen()
-        {
-            var stall = await GetCurrentSellerStallAsync();
-            if (stall == null) return Unauthorized();
-
-            stall.IsOpen = !stall.IsOpen;
-            await _context.SaveChangesAsync();
-
-            return Json(new { isOpen = stall.IsOpen });
-        }
-        //===================================================================================UPDATE_ITEM
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateItemStatus(int itemId, ItemStatus status)
-        {
-            var stall = await GetCurrentSellerStallAsync();
-            if (stall == null) return Unauthorized();
-
-            var item = stall.Items.FirstOrDefault(i => i.Id == itemId);
-            if (item == null) return NotFound();
-
-            item.Status = status;
-            await _context.SaveChangesAsync();
-
-            int availableCount = stall.Items.Count(i => i.Status == ItemStatus.Available);
-            int totalCount = stall.Items.Count;
-
-            return Json(new { availableCount, totalCount });
-        }
-        //===================================================================================SAVE_ITEM
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveItem(int id, string name, decimal price)
-        {
-            var stall = await GetCurrentSellerStallAsync();
-            if (stall == null) return RedirectToAction("Login", "Account");
 
         // Switches the stall's open/closed status on or off via AJAX and returns the updated state as JSON.
         [HttpPost]
@@ -566,6 +527,5 @@ namespace LagU.Controllers
                 MessagesBadge = unreadMessages
             };
         }
-
     }
 }
