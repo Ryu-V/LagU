@@ -63,6 +63,7 @@
         body {
             display: flex;
             min-height: 100vh;
+            overflow-x: clip;
             background-color: var(--canvas);
             color: var(--text-dark);
             -webkit-font-smoothing: antialiased;
@@ -95,7 +96,7 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            margin-bottom: 12px;
+            flex-shrink: 0;
         }
 
         .sidebar-backdrop {
@@ -115,11 +116,20 @@
             background: none;
             border: none;
             color: var(--text-muted);
-            font-size: 1.4rem;
+            font-size: 1.5rem;
             line-height: 1;
             cursor: pointer;
-            padding: 4px;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            align-items: center;
+            justify-content: center;
         }
+
+            .sidebar-close-btn:hover {
+                background-color: #F6F1EE;
+                color: var(--text-dark);
+            }
 
         .brand-logo {
             display: flex;
@@ -143,6 +153,7 @@
             place-items: center;
             font-weight: 800;
             font-size: 1rem;
+            flex-shrink: 0;
         }
 
         .nav-list {
@@ -207,6 +218,7 @@
             position: relative;
             border-top: 1px solid var(--border);
             padding-top: 16px;
+            margin-top: 16px;
         }
 
         .profile-chip {
@@ -233,6 +245,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            min-width: 0;
         }
 
         .avatar-circle {
@@ -245,19 +258,30 @@
             font-size: 0.78rem;
             display: grid;
             place-items: center;
+            flex-shrink: 0;
         }
 
-        .profile-meta strong {
-            display: block;
-            font-size: 0.84rem;
-            font-weight: 600;
+        .profile-meta {
+            min-width: 0;
         }
 
-        .profile-meta small {
-            display: block;
-            font-size: 0.74rem;
-            color: var(--text-muted);
-        }
+            .profile-meta strong {
+                display: block;
+                font-size: 0.84rem;
+                font-weight: 600;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .profile-meta small {
+                display: block;
+                font-size: 0.74rem;
+                color: var(--text-muted);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
 
         .account-popover {
             display: none;
@@ -313,6 +337,8 @@
         /* Main Content */
         .main-content {
             flex: 1;
+            min-width: 0;
+            width: 100%;
             padding: 32px 44px;
             max-width: 1240px;
         }
@@ -321,8 +347,17 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
+            gap: 16px;
             margin-bottom: 26px;
         }
+
+        .header-title-block {
+            min-width: 0;
+        }
+
+            .header-title-block > div {
+                min-width: 0;
+            }
 
         .page-eyebrow {
             font-size: 0.72rem;
@@ -339,12 +374,14 @@
             font-weight: 400;
             letter-spacing: -0.02em;
             color: var(--text-dark);
+            line-height: 1.15;
         }
 
         .header-actions {
             display: flex;
             align-items: center;
             gap: 12px;
+            flex-shrink: 0;
         }
 
         .notif-btn {
@@ -358,6 +395,7 @@
             place-items: center;
             cursor: pointer;
             color: var(--text-dark);
+            flex-shrink: 0;
         }
 
         .notif-dot {
@@ -382,7 +420,10 @@
             text-decoration: none;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
             cursor: pointer;
             transition: background 0.15s;
         }
@@ -400,6 +441,7 @@
         }
 
         .panel-card {
+            min-width: 0;
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 20px;
@@ -420,11 +462,13 @@
             font-size: 1.55rem;
             font-weight: 400;
             margin-bottom: 4px;
+            line-height: 1.25;
         }
 
         .panel-sub {
             font-size: 0.84rem;
             color: var(--text-muted);
+            line-height: 1.45;
             margin-bottom: 22px;
         }
 
@@ -457,6 +501,8 @@
             color: var(--text-muted);
             font-size: 0.88rem;
             gap: 6px;
+            padding: 16px;
+            text-align: center;
         }
 
         .change-cover-btn {
@@ -490,13 +536,19 @@
             margin-bottom: 18px;
         }
 
+            .form-row-2 > div {
+                min-width: 0;
+            }
+
         .form-group {
             margin-bottom: 18px;
+            min-width: 0;
         }
 
         .label-flex {
             display: flex;
             align-items: baseline;
+            flex-wrap: wrap;
             gap: 8px;
             margin-bottom: 7px;
         }
@@ -522,6 +574,8 @@
 
         .form-control {
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             padding: 12px 14px;
             border: 1px solid var(--border);
             border-radius: 10px;
@@ -551,6 +605,7 @@
             border-radius: 10px;
             padding: 12px 14px;
             font-size: 0.8rem;
+            line-height: 1.45;
             color: var(--text-muted);
             margin-bottom: 22px;
         }
@@ -570,6 +625,7 @@
 
         /* Right Completion Card */
         .completion-card {
+            min-width: 0;
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 20px;
@@ -628,6 +684,7 @@
                 display: flex;
                 align-items: center;
                 gap: 8px;
+                line-height: 1.4;
             }
 
         .check-dot {
@@ -664,13 +721,19 @@
                 border-color: #CFC6C1;
             }
 
+        /* Tablet & Drawer Breakpoint */
         @@media (max-width: 980px) {
             .sidebar {
                 position: fixed;
                 top: 0;
                 left: 0;
                 bottom: 0;
+                width: min(280px, 85vw);
+                height: 100vh;
                 height: 100dvh;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                padding: 20px 16px max(20px, env(safe-area-inset-bottom));
                 transform: translateX(-100%);
                 transition: transform 0.25s ease;
                 z-index: 100;
@@ -686,14 +749,14 @@
             }
 
             .sidebar-close-btn {
-                display: inline-block;
+                display: inline-flex;
             }
 
             .brand-row {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                margin-bottom: 28px;
+                margin-bottom: 24px;
             }
 
                 .brand-row .brand-logo {
@@ -701,12 +764,135 @@
                 }
 
             .main-content {
-                padding: 24px 16px 48px;
-                width: 100%;
+                padding: 24px 20px 48px;
+            }
+
+            .top-header {
+                align-items: center;
+            }
+
+            .header-title-block {
+                display: flex;
+                align-items: center;
+                gap: 12px;
             }
 
             .profile-grid {
                 grid-template-columns: 1fr;
+                gap: 18px;
+            }
+        }
+
+        /* Mobile Phones */
+        @@media (max-width: 640px) {
+            .main-content {
+                padding: 16px 12px max(32px, env(safe-area-inset-bottom));
+            }
+
+            .top-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+                margin-bottom: 20px;
+            }
+
+            .page-eyebrow {
+                font-size: 0.68rem;
+                margin-bottom: 2px;
+            }
+
+            .page-title {
+                font-size: 1.75rem;
+            }
+
+            .header-actions {
+                width: 100%;
+                gap: 10px;
+            }
+
+            .notif-btn {
+                width: 44px;
+                height: 44px;
+            }
+
+            .header-actions .btn-primary {
+                flex: 1;
+                min-height: 44px;
+            }
+
+            .panel-card,
+            .completion-card {
+                border-radius: 16px;
+                padding: 20px 16px;
+            }
+
+                .panel-card h2 {
+                    font-size: 1.32rem;
+                }
+
+            .panel-sub {
+                margin-bottom: 18px;
+            }
+
+            .cover-wrapper {
+                height: 175px;
+                border-radius: 14px;
+                margin-bottom: 18px;
+            }
+
+            .cover-placeholder {
+                font-size: 0.84rem;
+            }
+
+            .change-cover-btn {
+                bottom: 10px;
+                right: 10px;
+                padding: 9px 14px;
+                min-height: 38px;
+                font-size: 0.8rem;
+            }
+
+            .form-row-2 {
+                grid-template-columns: 1fr;
+                gap: 16px;
+                margin-bottom: 16px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+            /* 16px prevents automatic zoom on focus in iOS Safari */
+            .form-control {
+                font-size: 16px;
+                min-height: 44px;
+                padding: 10px 12px;
+            }
+
+            textarea.form-control {
+                min-height: 104px;
+            }
+
+            .info-callout {
+                margin-bottom: 18px;
+            }
+
+            .form-footer {
+                flex-direction: column-reverse;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .save-toast {
+                text-align: center;
+            }
+
+            .form-footer .btn-primary {
+                width: 100%;
+                min-height: 44px;
+            }
+
+            .btn-outline-full {
+                min-height: 44px;
             }
         }
     </style>
@@ -821,7 +1007,7 @@
                         <small>@(!string.IsNullOrEmpty(stall.Name) ? stall.Name : "Bowl & Bloom")</small>
                     </div>
                 </div>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted); flex-shrink: 0;">
                     <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
             </button>
@@ -831,20 +1017,22 @@
     <!-- Main Content -->
     <main class="main-content">
         <header class="top-header">
-            <div>
-                <button type="button" class="mobile-menu-btn" aria-label="Open navigation" onclick="toggleMobileSidebar(true)">
+            <div class="header-title-block">
+                <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="appSidebar" onclick="toggleMobileSidebar(true)">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="3" y1="6" x2="21" y2="6"></line>
                         <line x1="3" y1="12" x2="21" y2="12"></line>
                         <line x1="3" y1="18" x2="21" y2="18"></line>
                     </svg>
                 </button>
-                <div class="page-eyebrow">YOUR PUBLIC SELLER PROFILE</div>
-                <h1 class="page-title">My stall</h1>
+                <div>
+                    <div class="page-eyebrow">YOUR PUBLIC SELLER PROFILE</div>
+                    <h1 class="page-title">My stall</h1>
+                </div>
             </div>
 
             <div class="header-actions">
-                <button type="button" class="notif-btn" title="Notifications">
+                <button type="button" class="notif-btn" title="Notifications" aria-label="Notifications">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
@@ -1056,9 +1244,11 @@
         function toggleMobileSidebar(open) {
             const sidebar = document.getElementById('appSidebar');
             const backdrop = document.getElementById('sidebarBackdrop');
+            const menuBtn = document.getElementById('mobileMenuBtn');
             if (!sidebar || !backdrop) return;
             sidebar.classList.toggle('open', open);
             backdrop.classList.toggle('open', open);
+            if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             document.body.style.overflow = open ? 'hidden' : '';
         }
 
@@ -1068,6 +1258,24 @@
             if (popover && btn && !popover.contains(e.target) && !btn.contains(e.target)) {
                 popover.classList.remove('open');
                 btn.classList.remove('open');
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                toggleMobileSidebar(false);
+                const popover = document.getElementById('accountPopover');
+                const btn = document.getElementById('accountChipBtn');
+                if (popover && btn) {
+                    popover.classList.remove('open');
+                    btn.classList.remove('open');
+                }
+            }
+        });
+
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 980) {
+                toggleMobileSidebar(false);
             }
         });
     </script>
