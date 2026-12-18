@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="LagU.Tests/LagU.Tests.csproj" Id="dc882ae3-799e-4fbf-a46e-66dbff0f9b71" />
   <Project Path="LagU/LagU.csproj" />
 </Solution>
