@@ -1,0 +1,54 @@
+@* Shared look for the password reset pages. Same palette and type as Login.cshtml. *@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>@ViewData["Title"] - LagU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --maroon: #6E1E2A;
+        --maroon-hover: #581620;
+        --text-dark: #1A1A1A;
+        --text-muted: #767676;
+        --border-color: #E2E2E2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        color: var(--text-dark);
+        background: linear-gradient(165deg, #D8C7CA 0%, #9E6E76 48%, #6B1E29 100%);
+    }
+    .card {
+        width: 100%;
+        max-width: 440px;
+        background: #fff;
+        border-radius: 16px;
+        padding: 36px 36px 32px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, .18);
+    }
+    .brand-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; color: #6B1E29; text-decoration: none; letter-spacing: -0.02em; margin-bottom: 24px; }
+    .brand-icon { background: #6B1E29; color: #D4AF37; width: 32px; height: 32px; border-radius: 10px 10px 10px 2px; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    h2 { font-size: 1.9rem; font-weight: 400; margin-bottom: 8px; }
+    .lead { font-size: 0.88rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 26px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #2B2B2B; margin-bottom: 6px; }
+    .input-wrapper { position: relative; }
+    .form-control { width: 100%; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.9rem; outline: none; transition: border-color .2s; }
+    .form-control:focus { border-color: var(--maroon); }
+    .toggle-password { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); font-size: .78rem; font-weight: 600; cursor: pointer; padding: 4px; }
+    .toggle-password:hover { color: var(--text-dark); }
+    .btn-submit { display: block; width: 100%; text-align: center; text-decoration: none; background: var(--maroon); color: #fff; border: none; border-radius: 8px; padding: 14px; font-size: .95rem; font-weight: 500; cursor: pointer; transition: background-color .2s; }
+    .btn-submit:hover { background: var(--maroon-hover); }
+    .btn-submit:focus-visible, .back-link:focus-visible, .form-control:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+    .back-link { display: block; text-align: center; margin-top: 18px; font-size: .83rem; font-weight: 600; color: var(--maroon); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .validation-msg { color: #C62828; font-size: .75rem; margin-top: 4px; display: block; }
+    .validation-summary { background: #FFEBEE; color: #C62828; font-size: .8rem; padding: 10px 14px; border-radius: 8px; margin-bottom: 18px; }
+    .validation-summary ul { list-style: none; }
+    .notice { background: #F7EEF0; border-radius: 10px; padding: 14px 16px; font-size: .85rem; line-height: 1.5; margin-bottom: 22px; }
+    @@media (max-width: 480px) { .card { padding: 28px 22px; } }
+</style>

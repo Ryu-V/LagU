@@ -3,8 +3,8 @@
     ViewData["Title"] = "Comments";
     Layout = null;
 
-    var stall = Model?.Stall ?? new LagU.Models.Stall();
-    var seller = Model?.Seller ?? stall.Seller ?? new LagU.Models.AppUser();
+    var stall = Model?.Stall ?? LagU.Models.Stall.Empty();
+    var seller = Model?.Seller ?? stall.Seller ?? LagU.Models.AppUser.Empty();
 
     var allComments = (stall.Comments ?? new List<LagU.Models.StallComment>())
         .OrderByDescending(c => c.CreatedAt)

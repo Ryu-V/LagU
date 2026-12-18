@@ -4,8 +4,8 @@
     Layout = null;
     ViewData["Title"] = "My stall";
 
-    var stall = Model?.Stall ?? new Stall();
-    var seller = Model?.Seller ?? stall.Seller ?? new AppUser();
+    var stall = Model?.Stall ?? Stall.Empty();
+    var seller = Model?.Seller ?? stall.Seller ?? AppUser.Empty();
 
     string paymentsText = (stall.Payments != null && stall.Payments.Any())
         ? string.Join(", ", stall.Payments)

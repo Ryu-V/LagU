@@ -1,85 +1,46 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using LagU.Data;
 using LagU.Models;
+using LagU.Services.Abstractions;
+using Microsoft.AspNetCore.Mvc;
 
 namespace LagU.Controllers
 {
     public class AccountController : Controller
     {
-        //==================================================================================SETUP======================================================================================//
-        private readonly AppDbContext _context;
-        private readonly PasswordHasher<AppUser> _passwordHasher = new();
+        private readonly IAccountService _accounts;
+        private readonly IAuthSession _session;
+        private readonly IPasswordResetService _passwordReset;
 
-        public AccountController(AppDbContext context)
+        public AccountController(IAccountService accounts, IAuthSession session, IPasswordResetService passwordReset)
         {
-            _context = context;
+            _accounts = accounts;
+            _session = session;
+            _passwordReset = passwordReset;
         }
 
         //================================================================================REGISTER=====================================================================================//
         [HttpGet]
         public IActionResult Register(string role = "Seller")
         {
-            return View(new RegisterModel
-            {
-                Role = role == "Buyer" ? "Buyer" : "Seller"
-            });
+            return View(new RegisterModel { Role = role == "Buyer" ? "Buyer" : "Seller" });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterModel model)
         {
-            if (model.Role == "Seller" && string.IsNullOrWhiteSpace(model.StallName))
-            {
-                ModelState.AddModelError(nameof(model.StallName), "Stall name is required for sellers.");
-            }
+            if (!ModelState.IsValid) return View(model);
 
-            if (!ModelState.IsValid)
+            var result = await _accounts.RegisterAsync(model);
+            if (!result.Succeeded)
             {
+                ModelState.AddModelError(result.ErrorField ?? string.Empty, result.Error!);
                 return View(model);
             }
 
-            var normalizedEmail = model.Email.Trim().ToLowerInvariant();
-            if (await _context.AppUser.AnyAsync(s => s.Email.ToLower() == normalizedEmail))
-            {
-                ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
-                return View(model);
-            }
+            await _session.SignInAsync(result.Value!, persistent: true);
 
-            var seller = new AppUser
-            {
-                FullName = model.FullName.Trim(),
-                Email = normalizedEmail,
-                Role = model.Role == "Seller" ? "Seller" : "Buyer"
-            };
-            seller.PasswordHash = _passwordHasher.HashPassword(seller, model.Password);
-
-            _context.AppUser.Add(seller);
-            await _context.SaveChangesAsync();
-
-            if (seller.Role == "Seller")
-            {
-                var stall = new Stall
-                {
-                    SellerId = seller.Id,
-                    Name = model.StallName!.Trim(),
-                    Category = model.PrimaryCategory ?? "Food",
-                    IsOpen = false,
-                    PostedAt = DateTime.Now
-                };
-                _context.Stalls.Add(stall);
-                await _context.SaveChangesAsync();
-            }
-
-            await SignInUserAsync(seller, rememberMe: true);
-
-            return seller.Role == "Seller"
-                ? RedirectToAction("Start", "Sellers")
+            return result.Value!.Role == "Seller"
+                ? RedirectToAction("MyStall", "Sellers")
                 : RedirectToAction("OpenToday", "Stalls");
         }
 
@@ -96,42 +57,21 @@ namespace LagU.Controllers
         public async Task<IActionResult> Login(LoginModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
+            if (!ModelState.IsValid) return View(model);
 
-            if (!ModelState.IsValid)
+            var result = await _accounts.AuthenticateAsync(model);
+            if (!result.Succeeded)
             {
+                ModelState.AddModelError(result.ErrorField ?? string.Empty, result.Error!);
                 return View(model);
             }
 
-            var identifier = model.Identifier.Trim();
-            var normalizedEmail = identifier.ToLowerInvariant();
-
-            // Match by FullName or Email
-            var user = await _context.AppUser
-                .FirstOrDefaultAsync(u => u.FullName == identifier || u.Email.ToLower() == normalizedEmail);
-
-            if (user == null)
-            {
-                ModelState.AddModelError(string.Empty, "Account not found. Please check your name/email or register.");
-                return View(model);
-            }
-
-            var verifyResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, model.Password);
-            if (verifyResult == PasswordVerificationResult.Failed)
-            {
-                ModelState.AddModelError(string.Empty, "Invalid password.");
-                return View(model);
-            }
-
-            await SignInUserAsync(user, model.RememberMe);
+            await _session.SignInAsync(result.Value!, model.RememberMe);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            {
                 return Redirect(returnUrl);
-            }
 
-            return user.Role == "Seller"
-                ? RedirectToAction("Start", "Sellers")
-                : RedirectToAction("OpenToday", "Stalls");
+            return RedirectToHome(result.Value!);
         }
 
         //=================================================================================LOGOUT=====================================================================================//
@@ -139,28 +79,59 @@ namespace LagU.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await _session.SignOutAsync();
             return RedirectToAction("Index", "Home");
         }
 
-        //=================================================================================HELPERS====================================================================================//
-        private async Task SignInUserAsync(AppUser user, bool rememberMe)
+        //=============================================================================FORGOT PASSWORD================================================================================//
+        [HttpGet]
+        public IActionResult ForgotPassword() => View(new ForgotPasswordModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordModel model)
         {
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.Email, user.Email ?? ""),
-                new Claim(ClaimTypes.Role, user.Role)
-            };
+            if (!ModelState.IsValid) return View(model);
 
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
+            await _passwordReset.RequestResetAsync(model.Email, token =>
+                Url.Action("ResetPassword", "Account", new { token }, Request.Scheme)!);
 
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                principal,
-                new AuthenticationProperties { IsPersistent = rememberMe });
+            // Same response whether or not the email exists.
+            return RedirectToAction(nameof(ForgotPasswordConfirmation));
         }
+
+        [HttpGet]
+        public IActionResult ForgotPasswordConfirmation() => View();
+
+        //==============================================================================RESET PASSWORD================================================================================//
+        [HttpGet]
+        public async Task<IActionResult> ResetPassword(string? token)
+        {
+            if (string.IsNullOrWhiteSpace(token) || !await _passwordReset.IsTokenValidAsync(token))
+                return View("ResetPasswordInvalid");
+
+            return View(new ResetPasswordModel { Token = token });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            var result = await _passwordReset.ResetPasswordAsync(model.Token, model.Password);
+            if (!result.Succeeded)
+                return View("ResetPasswordInvalid");
+
+            return RedirectToAction(nameof(ResetPasswordConfirmation));
+        }
+
+        [HttpGet]
+        public IActionResult ResetPasswordConfirmation() => View();
+
+        private IActionResult RedirectToHome(AppUser user) =>
+            user.Role == "Seller"
+            ? RedirectToAction("MyStall", "Sellers")
+            : RedirectToAction("OpenToday", "Stalls");
     }
 }

@@ -23,6 +23,9 @@
         .OrderByDescending(c => c.CreatedAt)
         .ToList();
 
+    var isStallOwner = int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentUserId)
+                       && currentUserId == Model.SellerId;
+
     var currentUserInitials = User.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(User.Identity.Name)
         ? char.ToUpperInvariant(User.Identity.Name.Trim()[0]).ToString()
         : "Y";
@@ -716,6 +719,25 @@
             color: var(--ink);
         }
 
+        .comment-delete-form {
+            margin: 0 0 0 auto;
+        }
+
+        .comment-delete {
+            background: none;
+            border: 0;
+            padding: 2px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            border-radius: 6px;
+        }
+
+            .comment-delete:hover {
+                color: var(--red);
+                background: #fde7e7;
+            }
+
         .seller-reply {
             margin-top: 10px;
             padding: 10px 14px;
@@ -1015,6 +1037,15 @@
                                     <div class="comment-meta">
                                         <span class="comment-author">@c.AuthorName</span>
                                         <span class="comment-age">@TimeAgo(c.CreatedAt)</span>
+                                        @if (isStallOwner)
+                                        {
+                                            <form class="comment-delete-form" asp-controller="Sellers" asp-action="DeleteComment" method="post"
+                                                  onsubmit="return confirm('Delete this comment? This cannot be undone.');">
+                                                <input type="hidden" name="commentId" value="@c.Id" />
+                                                <input type="hidden" name="stallId" value="@Model.Id" />
+                                                <button type="submit" class="comment-delete" aria-label="Delete comment">Delete</button>
+                                            </form>
+                                        }
                                     </div>
                                     <p class="comment-text">@c.Body</p>
 

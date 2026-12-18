@@ -3,8 +3,8 @@
     ViewData["Title"] = "Today's daily post";
     Layout = null;
 
-    var stall = Model?.Stall ?? new LagU.Models.Stall();
-    var seller = Model?.Seller ?? stall.Seller ?? new LagU.Models.AppUser();
+    var stall = Model?.Stall ?? LagU.Models.Stall.Empty();
+    var seller = Model?.Seller ?? stall.Seller ?? LagU.Models.AppUser.Empty();
 
     var opensValue = stall.OpensAt?.ToString("HH:mm") ?? "10:30";
     var closesValue = stall.ClosesAt?.ToString("HH:mm") ?? "16:30";

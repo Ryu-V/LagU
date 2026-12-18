@@ -5,8 +5,8 @@
     Layout = null;
 
     var dashboard = Model?.Dashboard ?? new SellerDashboardViewModel();
-    var stall = dashboard.Stall ?? new Stall();
-    var seller = dashboard.Seller ?? stall.Seller ?? new AppUser();
+    var stall = dashboard.Stall ?? Stall.Empty();
+    var seller = dashboard.Seller ?? stall.Seller ?? AppUser.Empty();
 
     var threads = Model?.Threads ?? new List<SellerConversationThread>();
     var active = Model?.ActiveThread;

@@ -16,6 +16,7 @@ namespace LagU.Data
         public DbSet<StallLike> StallLikes { get; set; }
         public DbSet<StallComment> StallComments { get; set; }
         public DbSet<StallMessage> StallMessages { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -38,6 +39,9 @@ namespace LagU.Data
 
             modelBuilder.Entity<StallLike>()
                 .HasIndex(l => new { l.StallId, l.UserId })
+                .IsUnique();
+            modelBuilder.Entity<PasswordResetToken>()
+                .HasIndex(t => t.TokenHash)
                 .IsUnique();
         }
     }

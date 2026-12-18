@@ -453,6 +453,10 @@
                     <input asp-for="RememberMe" type="checkbox" />
                     <label asp-for="RememberMe">Keep me signed in</label>
                 </div>
+                <div class="label-row">
+                    <label asp-for="Password">Password</label>
+                    <a asp-controller="Account" asp-action="ForgotPassword" class="forgot-link">Forgot password?</a>
+                </div>
 
                 <button type="submit" class="btn-submit">
                     Log in &rarr;
