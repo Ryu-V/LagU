@@ -7,6 +7,9 @@
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var isSeller = User.IsInRole("Seller");
     var displayName = User.Identity?.Name ?? "Student";
+    var userInitial = !string.IsNullOrWhiteSpace(displayName)
+        ? displayName.Trim().Substring(0, 1).ToUpperInvariant()
+        : "S";
     var unreadMessagesCount = ViewBag.UnreadMessagesCount is int u ? u : 0;
 
     var today = DateTime.Now.ToString("dddd, MMMM d").ToUpper();
@@ -35,6 +38,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@300;400;600;800&display=swap" rel="stylesheet" />
@@ -62,12 +68,14 @@
             margin: 0;
             padding: 0;
             width: 100%;
+            -webkit-text-size-adjust: 100%;
         }
 
         body {
             font-family: var(--font-sans);
             color: var(--ink);
             background: var(--cream);
+            overflow-x: clip;
         }
 
         a {
@@ -130,11 +138,13 @@
             width: 100%;
             max-width: 1680px;
             margin: 0 auto;
-            padding: 0 clamp(20px, 5.8vw, 120px);
+            padding: 0 clamp(16px, 5.8vw, 120px);
         }
 
-        /* ---------- Header (Exact match with Index.cshtml) ---------- */
+        /* ---------- Header (Exact match with Index.cshtml, collapses cleanly on mobile) ---------- */
         .lagu-header {
+            position: relative;
+            z-index: 40;
             height: 72px;
             background: #fff;
             border-bottom: 1px solid var(--line);
@@ -152,7 +162,7 @@
             }
 
         .brand {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 10px;
             color: var(--maroon);
@@ -160,6 +170,8 @@
             font-weight: 800;
             font-size: 1.35rem;
             letter-spacing: -0.02em;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .brand-mark {
@@ -173,14 +185,18 @@
             font-size: 1rem;
             font-weight: 800;
             letter-spacing: 0;
+            flex-shrink: 0;
         }
 
         .nav {
             display: flex;
+            align-items: center;
             gap: 30px;
             font-weight: 500;
             font-size: 16px;
             color: #666;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
             .nav a:hover,
@@ -193,9 +209,11 @@
             display: flex;
             align-items: center;
             gap: 21px;
+            min-width: 0;
         }
 
         .msg-link {
+            position: relative;
             display: inline-flex;
             align-items: center;
             gap: 6px;
@@ -204,6 +222,8 @@
             color: var(--ink);
             padding: 7px 12px;
             border-radius: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
             transition: background .15s, color .15s;
         }
 
@@ -236,13 +256,19 @@
             padding: 0 14px;
             color: #81847E;
             margin: 0;
+            flex-shrink: 1;
         }
+
+            .search svg {
+                flex-shrink: 0;
+            }
 
             .search input {
                 border: 0;
                 background: transparent;
                 outline: 0;
                 width: 100%;
+                min-width: 0;
                 font: inherit;
                 font-size: 14px;
                 color: var(--ink);
@@ -256,6 +282,8 @@
             font-weight: 600;
             font-size: 16px;
             color: var(--ink);
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
             .login:hover {
@@ -266,6 +294,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
+            max-width: 180px;
             padding: 5px 13px 5px 6px;
             border-radius: 999px;
             background: #FBF7ED;
@@ -273,6 +302,8 @@
             font-size: 14px;
             font-weight: 600;
             color: var(--ink);
+            min-width: 0;
+            flex-shrink: 0;
             transition: border-color .15s, background .15s;
         }
 
@@ -280,6 +311,12 @@
                 border-color: var(--maroon);
                 background: #fff;
             }
+
+        .user-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
 
         .user-avatar {
             width: 28px;
@@ -291,10 +328,12 @@
             place-items: center;
             font-size: 12px;
             font-weight: 700;
+            flex-shrink: 0;
         }
 
         .logout-form {
             margin: 0;
+            flex-shrink: 0;
         }
 
         .btn-logout {
@@ -307,6 +346,7 @@
             font: inherit;
             font-size: 14px;
             font-weight: 600;
+            white-space: nowrap;
             cursor: pointer;
             transition: border-color .15s, color .15s;
         }
@@ -326,6 +366,8 @@
             border-radius: 12px;
             font-weight: 600;
             font-size: 16px;
+            white-space: nowrap;
+            flex-shrink: 0;
             cursor: pointer;
             transition: transform .15s, box-shadow .15s, background-color .15s;
         }
@@ -348,6 +390,178 @@
             height: 40px;
             padding: 0 17px;
         }
+
+        /* ---------- Mobile Menu Toggle & Slide-Down Drawer ---------- */
+        .mobile-menu-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: border-color .15s, color .15s, background .15s;
+        }
+
+            .mobile-menu-toggle:hover {
+                border-color: var(--maroon);
+                color: var(--maroon);
+            }
+
+            .mobile-menu-toggle .icon-close {
+                display: none;
+            }
+
+            .mobile-menu-toggle[aria-expanded="true"] {
+                background: #F6ECEA;
+                border-color: #DFC3C0;
+                color: var(--maroon);
+            }
+
+                .mobile-menu-toggle[aria-expanded="true"] .icon-menu {
+                    display: none;
+                }
+
+                .mobile-menu-toggle[aria-expanded="true"] .icon-close {
+                    display: block;
+                }
+
+        .mobile-drawer {
+            display: none;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 14px 28px rgba(35, 26, 28, .08);
+            position: relative;
+            z-index: 39;
+        }
+
+        .mobile-drawer-inner {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .mobile-search {
+            width: 100%;
+            height: 44px;
+            border-radius: 12px;
+            background: #F5F4F0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+            color: #81847E;
+            margin: 0;
+        }
+
+            .mobile-search svg {
+                flex-shrink: 0;
+            }
+
+            .mobile-search input {
+                border: 0;
+                background: transparent;
+                outline: 0;
+                width: 100%;
+                min-width: 0;
+                font: inherit;
+                font-size: 16px;
+                color: var(--ink);
+            }
+
+                .mobile-search input::placeholder {
+                    color: #9b9d98;
+                }
+
+        .mobile-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+            .mobile-nav a {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 12px 14px;
+                border-radius: 12px;
+                font-size: 15px;
+                font-weight: 600;
+                color: var(--ink);
+                transition: background .15s, color .15s;
+            }
+
+                .mobile-nav a:hover {
+                    background: #FAF6F4;
+                    color: var(--maroon);
+                }
+
+                .mobile-nav a.active {
+                    background: #F6ECEA;
+                    color: var(--maroon);
+                }
+
+        .mobile-drawer-footer {
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mobile-account-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #FBF7ED;
+            border: 1px solid var(--line);
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+            .mobile-account-row .account-label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+        .mobile-auth-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+            .mobile-auth-actions .btn,
+            .mobile-drawer-footer .btn-logout {
+                width: 100%;
+                height: 44px;
+                padding: 0 14px;
+                font-size: 14.5px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+        .mobile-btn-outline {
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+            .mobile-btn-outline:hover {
+                border-color: var(--maroon);
+                color: var(--maroon);
+            }
 
         .lagu-footer {
             background: #202820;
@@ -414,7 +628,8 @@
         .date-row {
             display: flex;
             align-items: center;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 8px 12px;
         }
 
         .date {
@@ -541,11 +756,14 @@
             height: 36px;
             display: grid;
             place-items: center;
+            flex-shrink: 0;
         }
 
         .sub {
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 12px;
             color: var(--muted);
             font-size: 20px;
             margin: 4px 0 24px;
@@ -564,7 +782,7 @@
         /* Cards */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
             grid-auto-rows: 1fr;
             gap: 28px;
             align-items: stretch;
@@ -579,6 +797,7 @@
             display: flex;
             flex-direction: column;
             height: 100%;
+            min-width: 0;
         }
 
             .card[hidden],
@@ -668,6 +887,7 @@
             flex: 1;
             display: flex;
             flex-direction: column;
+            min-width: 0;
         }
 
         .cat {
@@ -689,12 +909,15 @@
                 margin: 0;
                 font-size: 34px;
                 font-weight: 600;
+                line-height: 1.15;
+                overflow-wrap: anywhere;
             }
 
         .owner {
             color: var(--muted);
             font-size: 19px;
             margin: 4px 0 24px;
+            overflow-wrap: anywhere;
         }
 
         .title-row + .loc {
@@ -707,6 +930,7 @@
             gap: 12px;
             color: var(--muted);
             font-size: 20px;
+            overflow-wrap: anywhere;
         }
 
             .loc svg {
@@ -716,7 +940,8 @@
 
         .pay {
             display: flex;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 8px 10px;
             margin: 16px 0 26px;
         }
 
@@ -736,14 +961,21 @@
         .item {
             display: flex;
             align-items: center;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 6px 12px;
             font-weight: 600;
             font-size: 20px;
             margin-bottom: 20px;
         }
 
+            .item > span:first-child {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
             .item .price {
                 margin-left: auto;
+                flex-shrink: 0;
             }
 
         .tag {
@@ -756,6 +988,7 @@
             font-weight: 600;
             background: #e4f4e8;
             color: var(--green);
+            flex-shrink: 0;
         }
 
             .tag::before {
@@ -813,6 +1046,7 @@
             padding: 4px 6px;
             border-radius: 8px;
             color: var(--ink);
+            flex-shrink: 0;
             transition: background .15s, color .15s;
         }
 
@@ -832,6 +1066,8 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .empty {
@@ -891,6 +1127,7 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
+            gap: 12px;
             padding: 30px 30px 18px;
             flex: none;
         }
@@ -910,14 +1147,15 @@
         }
 
         .close {
-            width: 36px;
-            height: 36px;
+            width: 38px;
+            height: 38px;
             border-radius: 50%;
             border: 0;
             background: #F1F0EB;
             display: grid;
             place-items: center;
             color: var(--ink);
+            flex-shrink: 0;
         }
 
         .panel-body {
@@ -972,6 +1210,7 @@
 
         .panel input[type=range] {
             width: 100%;
+            min-height: 28px;
             accent-color: var(--maroon);
             margin: 4px 0;
         }
@@ -979,7 +1218,7 @@
         .checks {
             display: flex;
             flex-wrap: wrap;
-            gap: 22px;
+            gap: 16px 22px;
         }
 
         .check {
@@ -1012,7 +1251,7 @@
             display: flex;
             align-items: center;
             gap: 16px;
-            padding: 18px 30px 28px;
+            padding: 18px 30px calc(24px + env(safe-area-inset-bottom));
             border-top: 1px solid var(--line);
             flex: none;
         }
@@ -1024,6 +1263,7 @@
             font-weight: 600;
             font-size: 15px;
             text-decoration: underline;
+            padding: 8px 4px;
         }
 
         .panel-foot .btn {
@@ -1031,25 +1271,270 @@
             border: 0;
         }
 
+        /* ---------- Responsive Breakpoints ---------- */
         @@media (max-width: 1000px) {
-            .nav, .search {
+            .lagu-header .inner {
+                gap: 16px;
+                padding: 0 20px;
+            }
+
+            .nav,
+            .search {
                 display: none;
+            }
+
+            .header-right {
+                gap: 12px;
+            }
+
+            .mobile-menu-toggle {
+                display: inline-flex;
+            }
+
+            .mobile-drawer.open {
+                display: block;
             }
         }
 
         @@media (max-width: 900px) {
             .page {
-                padding: 36px 20px 60px;
+                padding: 32px 20px 64px;
+            }
+
+            .date {
+                font-size: 13px;
+            }
+
+            .live {
+                font-size: 12px;
+                padding: 6px 12px;
             }
 
             h1 {
                 font-size: 42px;
             }
+
+            .lede {
+                font-size: 18px;
+                margin: 0 0 28px;
+            }
+
+            .filters {
+                gap: 10px;
+                padding-bottom: 24px;
+            }
+
+            .chip {
+                padding: 11px 18px;
+                font-size: 15px;
+            }
+
+            .section-head {
+                margin-top: 32px;
+            }
+
+                .section-head h2 {
+                    font-size: 28px;
+                }
+
+            .count {
+                width: 30px;
+                height: 30px;
+                font-size: 15px;
+            }
+
+            .sub,
+            .sortsel {
+                font-size: 16px;
+            }
+
+            .grid {
+                gap: 20px;
+            }
+
+            .photo {
+                height: 230px;
+            }
+
+            .initial {
+                font-size: 96px;
+            }
+
+            .status {
+                top: 14px;
+                left: 14px;
+                padding: 7px 13px;
+                font-size: 14px;
+            }
+
+            .fav {
+                top: 14px;
+                right: 14px;
+                width: 46px;
+                height: 46px;
+            }
+
+                .fav svg {
+                    width: 22px;
+                    height: 22px;
+                }
+
+            .body {
+                padding: 20px 18px 18px;
+            }
+
+            .cat {
+                font-size: 13px;
+            }
+
+            .title-row h3 {
+                font-size: 25px;
+            }
+
+            .owner {
+                font-size: 15px;
+                margin: 4px 0 16px;
+            }
+
+            .loc {
+                font-size: 15px;
+                gap: 8px;
+            }
+
+                .loc svg {
+                    width: 18px;
+                    height: 18px;
+                }
+
+            .pay {
+                margin: 12px 0 18px;
+            }
+
+                .pay span {
+                    padding: 5px 10px;
+                    font-size: 13px;
+                }
+
+            .item {
+                font-size: 15.5px;
+                margin-bottom: 14px;
+            }
+
+            .tag {
+                padding: 4px 10px;
+                font-size: 12px;
+            }
+
+            .card-foot {
+                padding-top: 16px;
+                gap: 10px;
+                font-size: 15px;
+            }
+
+                .card-foot .stat svg {
+                    width: 21px;
+                    height: 21px;
+                }
         }
 
         @@media (max-width: 760px) {
+            .lagu-footer {
+                padding: 44px 0 24px;
+            }
+
             .foot-grid {
                 grid-template-columns: 1fr;
+                gap: 28px;
+            }
+
+            .lagu-footer .about {
+                margin-top: 14px;
+            }
+
+            .lagu-footer h4 {
+                margin-bottom: 12px;
+            }
+
+            .foot-bottom {
+                margin-top: 28px;
+                flex-direction: column;
+                gap: 6px;
+            }
+        }
+
+        @@media (max-width: 720px) {
+            .lagu-header {
+                height: 64px;
+            }
+
+                .lagu-header .inner {
+                    padding: 0 16px;
+                    gap: 12px;
+                }
+
+            .brand {
+                font-size: 1.2rem;
+                gap: 8px;
+            }
+
+            .brand-mark {
+                width: 30px;
+                height: 30px;
+                font-size: 0.95rem;
+            }
+
+            .header-right {
+                gap: 8px;
+            }
+
+            .msg-link {
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                justify-content: center;
+            }
+
+                .msg-link .msg-text {
+                    display: none;
+                }
+
+                .msg-link .msg-badge {
+                    position: absolute;
+                    top: 3px;
+                    right: 2px;
+                    min-width: 16px;
+                    height: 16px;
+                    padding: 0 4px;
+                    font-size: 10px;
+                }
+
+            .user-pill {
+                padding: 3px;
+                border-radius: 50%;
+            }
+
+                .user-pill .user-name {
+                    display: none;
+                }
+
+            .user-avatar {
+                width: 30px;
+                height: 30px;
+            }
+
+            .header-right .logout-form {
+                display: none;
+            }
+
+            .login {
+                font-size: 14px;
+            }
+
+            .btn-sm {
+                height: 36px;
+                padding: 0 13px;
+                font-size: 13.5px;
+                border-radius: 10px;
             }
         }
 
@@ -1058,8 +1543,272 @@
                 width: 100%;
             }
 
+            .panel-head {
+                padding: 20px 18px 14px;
+            }
+
+                .panel-head h2 {
+                    font-size: 24px;
+                }
+
+            .panel-body {
+                padding: 8px 18px 20px;
+            }
+
+                .panel-body section {
+                    margin-bottom: 24px;
+                }
+
+            .pchip {
+                height: 38px;
+                padding: 0 16px;
+                font-size: 14px;
+            }
+
+            .select {
+                font-size: 16px;
+            }
+
+            .panel-foot {
+                padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .page {
+                padding: 24px 16px 56px;
+            }
+
+            .date {
+                font-size: 12px;
+                letter-spacing: .12em;
+            }
+
+            .live {
+                font-size: 11px;
+                letter-spacing: .12em;
+                padding: 5px 11px;
+                gap: 6px;
+            }
+
+                .live::before {
+                    width: 7px;
+                    height: 7px;
+                }
+
+            h1 {
+                font-size: clamp(30px, 8.2vw, 38px);
+                margin: 10px 0 6px;
+            }
+
+            .lede {
+                font-size: 15.5px;
+                margin: 0 0 22px;
+            }
+
+            .filters {
+                gap: 8px;
+                padding-bottom: 20px;
+            }
+
+                .filters .gap {
+                    display: none;
+                }
+
+            .chip {
+                padding: 8px 14px;
+                font-size: 13.5px;
+                min-height: 36px;
+            }
+
+                .chip.more {
+                    margin-left: 0;
+                    gap: 6px;
+                }
+
+                    .chip.more svg {
+                        width: 16px;
+                        height: 16px;
+                    }
+
+            .section-head {
+                margin-top: 26px;
+            }
+
+                .section-head h2 {
+                    font-size: 24px;
+                    gap: 10px;
+                }
+
+            .count {
+                width: 28px;
+                height: 28px;
+                font-size: 13.5px;
+            }
+
+            .sub {
+                flex-wrap: wrap;
+                font-size: 14px;
+                margin: 8px 0 18px;
+            }
+
             .sortsel {
-                font-size: 17px;
+                font-size: 14px;
+                padding: 6px 10px;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                background: #fff;
+                color: var(--ink);
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .card {
+                border-radius: 20px;
+            }
+
+            .photo {
+                height: clamp(190px, 54vw, 240px);
+            }
+
+            .initial {
+                font-size: 84px;
+            }
+
+            .status {
+                top: 12px;
+                left: 12px;
+                padding: 6px 12px;
+                font-size: 12.5px;
+                gap: 6px;
+            }
+
+                .status::before {
+                    width: 7px;
+                    height: 7px;
+                }
+
+            .fav {
+                top: 12px;
+                right: 12px;
+                width: 44px;
+                height: 44px;
+            }
+
+            .body {
+                padding: 18px 16px 16px;
+            }
+
+            .cat {
+                font-size: 11.5px;
+                letter-spacing: .12em;
+            }
+
+            .title-row h3 {
+                font-size: 22px;
+            }
+
+            .owner {
+                font-size: 14px;
+                margin: 3px 0 14px;
+            }
+
+            .title-row + .loc {
+                margin-top: 12px;
+            }
+
+            .loc {
+                font-size: 14px;
+            }
+
+            .pay {
+                margin: 12px 0 16px;
+                gap: 6px;
+            }
+
+                .pay span {
+                    padding: 4px 9px;
+                    font-size: 12px;
+                }
+
+            .items {
+                padding-top: 14px;
+            }
+
+            .item {
+                font-size: 14.5px;
+                margin-bottom: 12px;
+                gap: 6px 8px;
+            }
+
+            .tag {
+                padding: 3px 9px;
+                font-size: 11px;
+                gap: 5px;
+            }
+
+                .tag::before {
+                    width: 6px;
+                    height: 6px;
+                }
+
+            .card-foot {
+                padding-top: 14px;
+                gap: 6px;
+                font-size: 14px;
+            }
+
+            .stat {
+                padding: 6px;
+                min-height: 36px;
+                gap: 5px;
+            }
+
+            .card-foot .stat svg {
+                width: 19px;
+                height: 19px;
+            }
+
+            .view {
+                font-size: 13.5px;
+                gap: 5px;
+            }
+
+                .view svg {
+                    width: 16px;
+                    height: 16px;
+                }
+
+            .empty {
+                padding: 40px 16px;
+                font-size: 16px;
+            }
+        }
+
+        @@media (max-width: 380px) {
+            .header-right .login {
+                display: none;
+            }
+
+            .page {
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            .card-foot {
+                gap: 4px;
+            }
+
+            .stat {
+                padding: 4px;
+                font-size: 13.5px;
+            }
+
+            .view {
+                font-size: 13px;
             }
         }
     </style>
@@ -1086,18 +1835,18 @@
 
                     @if (isAuthenticated)
                     {
-                        <a class="msg-link" asp-controller="Stalls" asp-action="BuyerMessages" title="Your messages">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                            <span>Messages</span>
+                        <a class="msg-link" asp-controller="Stalls" asp-action="BuyerMessages" title="Your messages" aria-label="Your messages">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            <span class="msg-text">Messages</span>
                             @if (unreadMessagesCount > 0)
                             {
                                 <span class="msg-badge">@unreadMessagesCount</span>
                             }
                         </a>
 
-                        <a class="user-pill" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")" title="Your account">
-                            <span class="user-avatar">@displayName.Substring(0, 1).ToUpperInvariant()</span>
-                            <span>@displayName</span>
+                        <a class="user-pill" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")" title="Your account" aria-label="@displayName">
+                            <span class="user-avatar">@userInitial</span>
+                            <span class="user-name">@displayName</span>
                         </a>
                         <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post">
                             @Html.AntiForgeryToken()
@@ -1109,9 +1858,61 @@
                         <a class="login" asp-controller="Account" asp-action="Login">Log in</a>
                         <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Sign up</a>
                     }
+
+                    <button type="button" class="mobile-menu-toggle" id="mobileMenuButton" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenuDrawer">
+                        <svg class="icon-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /></svg>
+                        <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+                    </button>
                 </div>
             </div>
         </header>
+
+        <!-- ================= MOBILE DRAWER ================= -->
+        <div class="mobile-drawer" id="mobileMenuDrawer" aria-hidden="true">
+            <div class="mobile-drawer-inner">
+                <form class="mobile-search" method="get" asp-controller="Stalls" asp-action="OpenToday" role="search">
+                    <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="6" r="4.7" /><path d="M9.5 10.2l2.7 2.7" /></svg>
+                    <input type="search" name="q" value="@Context.Request.Query["q"]" placeholder="Search stalls or items" aria-label="Search stalls or items">
+                </form>
+
+                <nav class="mobile-nav" aria-label="Mobile navigation">
+                    <a asp-controller="Home" asp-action="Index">Home</a>
+                    <a class="active" asp-controller="Stalls" asp-action="OpenToday" aria-current="page">Open today</a>
+                    <a asp-controller="Sellers" asp-action="MyStall">Sell on LagU</a>
+                    @if (isAuthenticated)
+                    {
+                        <a asp-controller="Stalls" asp-action="BuyerMessages">
+                            <span>Messages</span>
+                            @if (unreadMessagesCount > 0)
+                            {
+                                <span class="msg-badge">@unreadMessagesCount</span>
+                            }
+                        </a>
+                    }
+                </nav>
+
+                <div class="mobile-drawer-footer">
+                    @if (isAuthenticated)
+                    {
+                        <a class="mobile-account-row" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")">
+                            <span class="user-avatar">@userInitial</span>
+                            <span class="account-label">@displayName</span>
+                        </a>
+                        <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn-logout">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="mobile-auth-actions">
+                            <a class="btn mobile-btn-outline" asp-controller="Account" asp-action="Login">Log in</a>
+                            <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Sign up</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
 
         <div class="page-bg">
             <main class="page">
@@ -1485,6 +2286,38 @@
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) closePanel(); });
 
             render();
+        })();
+
+        (function () {
+            const mobileMenuButton = document.getElementById('mobileMenuButton');
+            const mobileMenuDrawer = document.getElementById('mobileMenuDrawer');
+
+            function setMobileMenuState(isOpen) {
+                if (!mobileMenuButton || !mobileMenuDrawer) return;
+                mobileMenuDrawer.classList.toggle('open', isOpen);
+                mobileMenuDrawer.setAttribute('aria-hidden', String(!isOpen));
+                mobileMenuButton.setAttribute('aria-expanded', String(isOpen));
+            }
+
+            if (mobileMenuButton && mobileMenuDrawer) {
+                mobileMenuButton.addEventListener('click', function () {
+                    const isCurrentlyOpen = mobileMenuDrawer.classList.contains('open');
+                    setMobileMenuState(!isCurrentlyOpen);
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && mobileMenuDrawer.classList.contains('open')) {
+                        setMobileMenuState(false);
+                        mobileMenuButton.focus();
+                    }
+                });
+
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth > 1000 && mobileMenuDrawer.classList.contains('open')) {
+                        setMobileMenuState(false);
+                    }
+                });
+            }
         })();
     </script>
 

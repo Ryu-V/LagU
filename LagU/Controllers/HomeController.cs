@@ -14,5 +14,19 @@ namespace LagU.Controllers
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error() =>
             View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        public IActionResult Terms()
+        {
+            return View();
+        }
+
+        public IActionResult Privacy()
+        {
+            return RedirectToAction(nameof(Terms), null, "privacy");
+        }
+
+        public IActionResult Guidelines()
+        {
+            return RedirectToAction(nameof(Terms), null, "guidelines");
+        }
     }
 }

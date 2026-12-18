@@ -4,6 +4,9 @@
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var isSeller = User.IsInRole("Seller");
     var displayName = User.Identity?.Name ?? "Student";
+    var userInitial = !string.IsNullOrWhiteSpace(displayName)
+        ? displayName.Trim().Substring(0, 1).ToUpperInvariant()
+        : "S";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -11,6 +14,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@300;400;600;800&display=swap" rel="stylesheet" />
@@ -35,12 +41,14 @@
             margin: 0;
             padding: 0;
             width: 100%;
+            -webkit-text-size-adjust: 100%;
         }
 
         body {
             background: #fff;
             font-family: var(--font-sans);
             color: var(--ink);
+            overflow-x: clip;
         }
 
         :focus-visible {
@@ -83,11 +91,13 @@
             width: 100%;
             max-width: 1680px;
             margin: 0 auto;
-            padding: 0 clamp(20px, 5.8vw, 120px);
+            padding: 0 clamp(16px, 5.8vw, 120px);
         }
 
-        /* ---------- Header (Exact match with OpenToday.cshtml) ---------- */
+        /* ---------- Header (Exact match with OpenToday.cshtml, collapses cleanly on mobile) ---------- */
         .lagu-header {
+            position: relative;
+            z-index: 40;
             height: 72px;
             background: #fff;
             border-bottom: 1px solid var(--line);
@@ -105,7 +115,7 @@
             }
 
         .brand {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 10px;
             color: var(--maroon);
@@ -113,6 +123,8 @@
             font-weight: 800;
             font-size: 1.35rem;
             letter-spacing: -0.02em;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .brand-mark {
@@ -126,14 +138,18 @@
             font-size: 1rem;
             font-weight: 800;
             letter-spacing: 0;
+            flex-shrink: 0;
         }
 
         .nav {
             display: flex;
+            align-items: center;
             gap: 30px;
             font-weight: 500;
             font-size: 16px;
             color: #666;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
             .nav a:hover,
@@ -146,6 +162,7 @@
             display: flex;
             align-items: center;
             gap: 21px;
+            min-width: 0;
         }
 
         .search {
@@ -159,13 +176,19 @@
             padding: 0 14px;
             color: #81847E;
             margin: 0;
+            flex-shrink: 1;
         }
+
+            .search svg {
+                flex-shrink: 0;
+            }
 
             .search input {
                 border: 0;
                 background: transparent;
                 outline: 0;
                 width: 100%;
+                min-width: 0;
                 font: inherit;
                 font-size: 14px;
                 color: var(--ink);
@@ -179,6 +202,8 @@
             font-weight: 600;
             font-size: 16px;
             color: var(--ink);
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
             .login:hover {
@@ -189,6 +214,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
+            max-width: 180px;
             padding: 5px 13px 5px 6px;
             border-radius: 999px;
             background: #FBF7ED;
@@ -196,6 +222,20 @@
             font-size: 14px;
             font-weight: 600;
             color: var(--ink);
+            min-width: 0;
+            flex-shrink: 0;
+            transition: border-color .15s, background .15s;
+        }
+
+            .user-pill:hover {
+                border-color: var(--maroon);
+                background: #fff;
+            }
+
+        .user-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .user-avatar {
@@ -208,10 +248,12 @@
             place-items: center;
             font-size: 12px;
             font-weight: 700;
+            flex-shrink: 0;
         }
 
         .logout-form {
             margin: 0;
+            flex-shrink: 0;
         }
 
         .btn-logout {
@@ -224,6 +266,7 @@
             font: inherit;
             font-size: 14px;
             font-weight: 600;
+            white-space: nowrap;
             cursor: pointer;
             transition: border-color .15s, color .15s;
         }
@@ -243,6 +286,8 @@
             border-radius: 12px;
             font-weight: 600;
             font-size: 16px;
+            white-space: nowrap;
+            flex-shrink: 0;
             cursor: pointer;
             transition: transform .15s, box-shadow .15s, background-color .15s;
         }
@@ -273,6 +318,179 @@
             padding: 0 17px;
         }
 
+        /* ---------- Mobile Menu Toggle & Slide-Down Drawer ---------- */
+        .mobile-menu-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: border-color .15s, color .15s, background .15s;
+        }
+
+            .mobile-menu-toggle:hover {
+                border-color: var(--maroon);
+                color: var(--maroon);
+            }
+
+            .mobile-menu-toggle .icon-close {
+                display: none;
+            }
+
+            .mobile-menu-toggle[aria-expanded="true"] {
+                background: #F6ECEA;
+                border-color: #DFC3C0;
+                color: var(--maroon);
+            }
+
+                .mobile-menu-toggle[aria-expanded="true"] .icon-menu {
+                    display: none;
+                }
+
+                .mobile-menu-toggle[aria-expanded="true"] .icon-close {
+                    display: block;
+                }
+
+        .mobile-drawer {
+            display: none;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 14px 28px rgba(35, 26, 28, .08);
+            position: relative;
+            z-index: 39;
+        }
+
+        .mobile-drawer-inner {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .mobile-search {
+            width: 100%;
+            height: 44px;
+            border-radius: 12px;
+            background: #F5F4F0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+            color: #81847E;
+            margin: 0;
+        }
+
+            .mobile-search svg {
+                flex-shrink: 0;
+            }
+
+            .mobile-search input {
+                border: 0;
+                background: transparent;
+                outline: 0;
+                width: 100%;
+                min-width: 0;
+                font: inherit;
+                font-size: 16px;
+                color: var(--ink);
+            }
+
+                .mobile-search input::placeholder {
+                    color: #9b9d98;
+                }
+
+        .mobile-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+            .mobile-nav a {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 12px 14px;
+                border-radius: 12px;
+                font-size: 15px;
+                font-weight: 600;
+                color: var(--ink);
+                transition: background .15s, color .15s;
+            }
+
+                .mobile-nav a:hover {
+                    background: #FAF6F4;
+                    color: var(--maroon);
+                }
+
+                .mobile-nav a.active {
+                    background: #F6ECEA;
+                    color: var(--maroon);
+                }
+
+        .mobile-drawer-footer {
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mobile-account-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #FBF7ED;
+            border: 1px solid var(--line);
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+            .mobile-account-row .account-label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+        .mobile-auth-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+            .mobile-auth-actions .btn,
+            .mobile-drawer-footer .btn-logout {
+                width: 100%;
+                height: 44px;
+                padding: 0 14px;
+                font-size: 14.5px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+        .mobile-btn-outline {
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+            .mobile-btn-outline:hover {
+                border-color: var(--maroon);
+                color: var(--maroon);
+            }
+
         /* ---------- Hero ---------- */
         .hero {
             background: var(--cream);
@@ -292,19 +510,22 @@
             display: inline-flex;
             align-items: center;
             gap: 9px;
-            height: 30px;
-            padding: 0 12px 0 11px;
+            min-height: 30px;
+            max-width: 100%;
+            padding: 5px 12px 5px 11px;
             background: var(--sand);
             color: var(--maroon);
             border-radius: 999px;
             font-size: 11px;
             font-weight: 700;
+            line-height: 1.25;
             margin-bottom: 20px;
         }
 
             .pill .dot {
                 width: 7px;
                 height: 7px;
+                flex-shrink: 0;
                 border-radius: 50%;
                 background: var(--maroon);
                 box-shadow: 0 0 0 4px rgba(212, 175, 55, .21);
@@ -334,6 +555,7 @@
 
         .hero .cta {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 30px;
         }
@@ -341,8 +563,8 @@
         .hero .meta {
             display: flex;
             align-items: center;
-            gap: 12px;
-            font-size: 11px;
+            gap: 8px 12px;
+            font-size: 12px;
             color: #777;
             flex-wrap: wrap;
         }
@@ -393,11 +615,13 @@
             font-size: 11px;
             font-weight: 700;
             color: var(--green);
+            white-space: nowrap;
         }
 
             .chip-live .dot, .tag .dot {
                 width: 7px;
                 height: 7px;
+                flex-shrink: 0;
                 border-radius: 50%;
                 background: var(--green);
             }
@@ -434,6 +658,7 @@
             display: flex;
             justify-content: space-between;
             align-items: baseline;
+            gap: 8px;
             font-size: 11px;
             line-height: 14px;
             font-weight: 700;
@@ -602,6 +827,7 @@
                 height: 220px;
                 border-radius: 50%;
                 border: 50px solid rgba(255, 255, 255, .07);
+                pointer-events: none;
             }
 
         .panel-buyers {
@@ -741,52 +967,321 @@
 
         /* ---------- Responsive ---------- */
         @@media (max-width: 1000px) {
-            .nav, .search {
+            .lagu-header .inner {
+                gap: 16px;
+                padding: 0 20px;
+            }
+
+            .nav,
+            .search {
                 display: none;
             }
 
+            .header-right {
+                gap: 12px;
+            }
+
+            .mobile-menu-toggle {
+                display: inline-flex;
+            }
+
+            .mobile-drawer.open {
+                display: block;
+            }
+
             .hero .wrap {
+                min-height: auto;
                 grid-template-columns: 1fr;
-                padding-top: 56px;
-                padding-bottom: 56px;
+                gap: 32px;
+                padding-top: 40px;
+                padding-bottom: 52px;
             }
 
             .hero-visual {
                 max-width: 491px;
-                margin: 20px auto 0;
+                width: 100%;
+                margin: 8px auto 0;
+                padding-right: 16px;
+                padding-bottom: 20px;
             }
 
-            .chip-spot {
-                left: 12px;
+            .hero-photo {
+                box-shadow: 16px 20px 0 var(--sand);
+            }
+
+            .chip-live {
+                left: 16px;
+                top: 16px;
             }
 
             .chip-item {
-                right: 12px;
+                right: 4px;
+                top: 64px;
+            }
+
+            .chip-spot {
+                left: 10px;
+                bottom: 44px;
             }
         }
 
         @@media (max-width: 760px) {
-            .hero h1 {
-                font-size: 40px;
+            .hero .wrap {
+                padding-top: 28px;
+                padding-bottom: 44px;
+                gap: 28px;
             }
 
-            .steps, .split, .foot-grid {
-                grid-template-columns: 1fr;
+            .hero h1 {
+                font-size: clamp(32px, 8.6vw, 44px);
+                line-height: 1.08;
+                margin-bottom: 14px;
             }
 
             .hero .lead {
                 font-size: 16px;
-                line-height: 26px;
+                line-height: 25px;
+                margin-bottom: 24px;
             }
+
+            .hero .cta {
+                margin-bottom: 22px;
+            }
+
+            .how {
+                padding: 52px 0;
+            }
+
+                .how h2 {
+                    font-size: 28px;
+                    line-height: 34px;
+                    margin: 12px auto 10px;
+                }
+
+                .how .head p {
+                    font-size: 15px;
+                    line-height: 24px;
+                }
+
+            .steps {
+                grid-template-columns: 1fr;
+                gap: 14px;
+                margin-top: 28px;
+            }
+
+            .step {
+                padding: 20px;
+            }
+
+                .step .icon {
+                    margin-bottom: 14px;
+                }
+
+                .step p {
+                    font-size: 14px;
+                    line-height: 21px;
+                }
+
+            .audience {
+                padding: 48px 0 56px;
+            }
+
+            .split {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .panel {
+                min-height: 240px;
+                padding: 28px 24px;
+            }
+
+                .panel h3 {
+                    font-size: 25px;
+                    line-height: 32px;
+                }
 
             .banner {
+                margin-top: 32px;
+                padding: 28px 24px;
+                min-height: auto;
                 flex-direction: column;
                 align-items: flex-start;
+                gap: 18px;
             }
 
-            .how h2 {
-                font-size: 30px;
-                line-height: 36px;
+                .banner h2 {
+                    font-size: 24px;
+                    line-height: 30px;
+                }
+
+                .banner p {
+                    font-size: 13px;
+                    line-height: 1.45;
+                }
+
+            .lagu-footer {
+                padding: 44px 0 24px;
+            }
+
+            .foot-grid {
+                grid-template-columns: 1fr;
+                gap: 28px;
+            }
+
+            .lagu-footer .about {
+                margin-top: 14px;
+            }
+
+            .lagu-footer h4 {
+                margin-bottom: 12px;
+            }
+
+            .foot-bottom {
+                margin-top: 28px;
+                flex-direction: column;
+                gap: 6px;
+            }
+        }
+
+        @@media (max-width: 720px) {
+            .lagu-header {
+                height: 64px;
+            }
+
+                .lagu-header .inner {
+                    padding: 0 16px;
+                    gap: 12px;
+                }
+
+            .brand {
+                font-size: 1.2rem;
+                gap: 8px;
+            }
+
+            .brand-mark {
+                width: 30px;
+                height: 30px;
+                font-size: 0.95rem;
+            }
+
+            .header-right {
+                gap: 8px;
+            }
+
+            .user-pill {
+                padding: 3px;
+                border-radius: 50%;
+            }
+
+                .user-pill .user-name {
+                    display: none;
+                }
+
+            .user-avatar {
+                width: 30px;
+                height: 30px;
+            }
+
+            .header-right .logout-form {
+                display: none;
+            }
+
+            .login {
+                font-size: 14px;
+            }
+
+            .btn-sm {
+                height: 36px;
+                padding: 0 13px;
+                font-size: 13.5px;
+                border-radius: 10px;
+            }
+        }
+
+        @@media (max-width: 560px) {
+            .hero .cta {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+                .hero .cta .btn {
+                    width: 100%;
+                }
+
+            .banner .btn {
+                width: 100%;
+            }
+
+            .hero-visual {
+                max-width: 420px;
+                padding-right: 12px;
+                padding-bottom: 14px;
+            }
+
+            .hero-photo {
+                border-radius: 56px 18px 56px 18px;
+                box-shadow: 12px 14px 0 var(--sand);
+            }
+
+            .chip-live {
+                left: 10px;
+                top: 10px;
+                height: 26px;
+                padding: 0 10px 0 8px;
+                font-size: 10px;
+                gap: 6px;
+            }
+
+            .chip-item {
+                right: 2px;
+                top: 46px;
+                width: auto;
+                max-width: 162px;
+                padding: 9px 10px 10px;
+                border-radius: 12px;
+            }
+
+                .chip-item .row {
+                    font-size: 10.5px;
+                    gap: 8px;
+                }
+
+            .tag {
+                height: 18px;
+                padding: 0 7px;
+                font-size: 9.5px;
+                margin-bottom: 4px;
+            }
+
+            .chip-spot {
+                left: 8px;
+                bottom: 26px;
+                padding: 10px 12px;
+                gap: 9px;
+                border-radius: 12px;
+                max-width: calc(100% - 28px);
+                white-space: normal;
+            }
+
+                .chip-spot .icon {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 9px;
+                }
+
+                .chip-spot strong {
+                    font-size: 11.5px;
+                }
+
+                .chip-spot span {
+                    font-size: 10.5px;
+                }
+        }
+
+        @@media (max-width: 380px) {
+            .header-right .login {
+                display: none;
             }
         }
     </style>
@@ -812,9 +1307,9 @@
 
                     @if (isAuthenticated)
                     {
-                        <a class="user-pill" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")" title="Your account">
-                            <span class="user-avatar">@displayName.Substring(0, 1).ToUpperInvariant()</span>
-                            <span>@displayName</span>
+                        <a class="user-pill" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")" title="Your account" aria-label="@displayName">
+                            <span class="user-avatar">@userInitial</span>
+                            <span class="user-name">@displayName</span>
                         </a>
                         <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post">
                             @Html.AntiForgeryToken()
@@ -826,9 +1321,51 @@
                         <a class="login" asp-controller="Account" asp-action="Login">Log in</a>
                         <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Sign up</a>
                     }
+
+                    <button type="button" class="mobile-menu-toggle" id="mobileMenuButton" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenuDrawer">
+                        <svg class="icon-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /></svg>
+                        <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+                    </button>
                 </div>
             </div>
         </header>
+
+        <!-- ================= MOBILE DRAWER ================= -->
+        <div class="mobile-drawer" id="mobileMenuDrawer" aria-hidden="true">
+            <div class="mobile-drawer-inner">
+                <form class="mobile-search" method="get" asp-controller="Stalls" asp-action="OpenToday" role="search">
+                    <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="6" r="4.7" /><path d="M9.5 10.2l2.7 2.7" /></svg>
+                    <input type="search" name="q" placeholder="Search stalls or items" aria-label="Search stalls or items">
+                </form>
+
+                <nav class="mobile-nav" aria-label="Mobile navigation">
+                    <a class="active" asp-controller="Home" asp-action="Index" aria-current="page">Home</a>
+                    <a asp-controller="Stalls" asp-action="OpenToday">Open today</a>
+                    <a asp-controller="Sellers" asp-action="MyStall">Sell on LagU</a>
+                </nav>
+
+                <div class="mobile-drawer-footer">
+                    @if (isAuthenticated)
+                    {
+                        <a class="mobile-account-row" asp-controller="@(isSeller ? "Sellers" : "Stalls")" asp-action="@(isSeller ? "Start" : "OpenToday")">
+                            <span class="user-avatar">@userInitial</span>
+                            <span class="account-label">@displayName</span>
+                        </a>
+                        <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn-logout">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="mobile-auth-actions">
+                            <a class="btn mobile-btn-outline" asp-controller="Account" asp-action="Login">Log in</a>
+                            <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Sign up</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
 
         <main>
             <!-- ================= HERO ================= -->
@@ -867,7 +1404,7 @@
                             </span>
                             <div>
                                 <small>Right now</small>
-								<strong>S3, Near the Sign</strong>
+                                <strong>S3, Near the Sign</strong>
                                 <span>3 stalls open</span>
                             </div>
                         </div>
@@ -968,6 +1505,40 @@
             </div>
         </footer>
     </div>
+
+    <script>
+        (function () {
+            const mobileMenuButton = document.getElementById('mobileMenuButton');
+            const mobileMenuDrawer = document.getElementById('mobileMenuDrawer');
+
+            function setMobileMenuState(isOpen) {
+                if (!mobileMenuButton || !mobileMenuDrawer) return;
+                mobileMenuDrawer.classList.toggle('open', isOpen);
+                mobileMenuDrawer.setAttribute('aria-hidden', String(!isOpen));
+                mobileMenuButton.setAttribute('aria-expanded', String(isOpen));
+            }
+
+            if (mobileMenuButton && mobileMenuDrawer) {
+                mobileMenuButton.addEventListener('click', function () {
+                    const isCurrentlyOpen = mobileMenuDrawer.classList.contains('open');
+                    setMobileMenuState(!isCurrentlyOpen);
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && mobileMenuDrawer.classList.contains('open')) {
+                        setMobileMenuState(false);
+                        mobileMenuButton.focus();
+                    }
+                });
+
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth > 1000 && mobileMenuDrawer.classList.contains('open')) {
+                        setMobileMenuState(false);
+                    }
+                });
+            }
+        })();
+    </script>
 
 </body>
 </html>
